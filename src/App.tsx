@@ -509,6 +509,8 @@ function App() {
         <button className="top-create-button" type="button" aria-label="Plan a gala" onClick={() => setIsCreateOpen(true)}><Plus size={17} strokeWidth={2.3} /><span>Plan a gala</span></button>
       </header>
 
+      <div className="mobile-action-bar"><button className="primary-button" type="button" onClick={() => setIsCreateOpen(true)}><Plus size={17} strokeWidth={2.3} /> Plan a gala</button></div>
+
       {actionError && <div className="action-error-banner" role="alert"><span>{actionError}</span><button type="button" aria-label="Dismiss message" onClick={() => setActionError('')}>×</button></div>}
 
       <main id="home" className="dashboard-wrap">

@@ -10,7 +10,7 @@
 - Browse a monthly calendar and a chronological list of this month's and upcoming galas.
 - See plans move from **Drawing** to **May Kulay Na** when the RSVP quorum is reached.
 - Choose Going, Maybe, or Can’t Go; Going uses a finger- or mouse-drawn **pirma**.
-- View event details, call time and GC time, venue links, and notes.
+- View event details, meet-up and start times, venue links, and notes.
 - Add, edit, and remove shared expenses, then mark attendees as paid or unpaid.
 - Create a gala with a date, vibe, venue, quorum, and starting expenses.
 - Edit or remove a gala, leave a circle, and update your demo profile.

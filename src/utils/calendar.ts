@@ -72,7 +72,7 @@ function formatLocation(gala: Gala) {
 
 export function makeGoogleCalendarUrl(gala: Gala) {
   const { start, end } = makeEventTimes(gala)
-  const details = [gala.notes.trim(), `GC time: ${gala.gcTime}`, 'Planned with Galaan.'].filter(Boolean).join('\n\n')
+  const details = [gala.notes.trim(), `Start time: ${gala.gcTime}`, 'Planned with Galaan.'].filter(Boolean).join('\n\n')
   const params = new URLSearchParams({
     action: 'TEMPLATE',
     text: gala.title,
@@ -86,7 +86,7 @@ export function makeGoogleCalendarUrl(gala: Gala) {
 
 export function makeIcsFile(gala: Gala) {
   const { start, end } = makeEventTimes(gala)
-  const description = [gala.notes.trim(), `GC time: ${gala.gcTime}`, 'Planned with Galaan.'].filter(Boolean).join('\n\n')
+  const description = [gala.notes.trim(), `Start time: ${gala.gcTime}`, 'Planned with Galaan.'].filter(Boolean).join('\n\n')
   const location = formatLocation(gala)
   const uid = `${gala.id}@galaan.app`
   const lines = [

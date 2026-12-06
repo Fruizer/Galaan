@@ -122,12 +122,12 @@ export function GalaDetails({ gala, members, isPast, canManage, canMarkOthersPai
     </div>}
     <div className="detail-section">
       <h3>The plan</h3>
-      <div className="plan-detail-row"><Clock3 size={16} /><div><strong>{gala.callTime} call time</strong><span>GC time: {gala.gcTime}</span></div></div>
+      <div className="plan-detail-row"><Clock3 size={16} /><div><strong>{gala.callTime} meet-up time</strong><span>Start time: {gala.gcTime}</span></div></div>
       <div className="plan-detail-row"><MapPin size={16} /><div><strong>{gala.venue}</strong><span>{gala.address}</span><span className="map-links"><a href={googleMapsUrl} target="_blank" rel="noreferrer">Google Maps <ExternalLink size={11} /></a><a href={wazeUrl} target="_blank" rel="noreferrer">Waze <ExternalLink size={11} /></a></span></div></div>
       {gala.notes && <p className="gala-notes">“{gala.notes}”</p>}
     </div>
     {!isPast && <div className="calendar-export" aria-label="Add this gala to your calendar">
-      <div className="calendar-export-copy"><CalendarPlus size={16} /><div><strong>Add to your calendar</strong><span>Two hours, starting at the call time · Manila time</span></div></div>
+      <div className="calendar-export-copy"><CalendarPlus size={16} /><div><strong>Add to your calendar</strong><span>Two hours, starting at the meet-up time</span></div></div>
       <div className="calendar-export-actions">
         <a className="calendar-export-button google-calendar-button" href={calendarActions?.googleUrl ?? '#'} target="_blank" rel="noreferrer" aria-disabled={!calendarActions} onClick={(event) => { if (!calendarActions) { event.preventDefault(); setCalendarError('Check the gala date and call time before adding it to your calendar.') } else setCalendarError('') }}><CalendarPlus size={14} />Google Calendar</a>
         <button className="calendar-export-button" type="button" onClick={downloadCalendarFile}><Download size={14} />Download .ics</button>

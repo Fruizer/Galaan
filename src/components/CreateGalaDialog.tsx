@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Minus, Plus, Trash2 } from 'lucide-react'
 import type { Gala, NewGalaInput, VibeTag } from '../types'
 import { ModalFrame } from './ModalFrame'
+import { DatePickerField, TimePickerField } from './DateTimePickers'
 
 interface CreateGalaDialogProps {
   onClose: () => void
@@ -14,12 +15,34 @@ const vibes: VibeTag[] = ['Food Trip', 'Roadtrip', 'Tambay', 'Beach Day', 'Coffe
 const categories: NewGalaInput['expenses'][number]['category'][] = ['food', 'stay', 'transpo', 'other']
 interface ExpenseDraft { label: string; amount: string; category: NewGalaInput['expenses'][number]['category'] }
 
+function localDateValue(date = new Date()) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
+
+function toTimeInputValue(value: string) {
+  const match = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i.exec(value.trim())
+  if (!match) {
+    const twentyFourHour = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(value.trim())
+    if (!twentyFourHour || Number(twentyFourHour[1]) > 23 || Number(twentyFourHour[2]) > 59) return ''
+    return `${String(Number(twentyFourHour[1])).padStart(2, '0')}:${twentyFourHour[2]}`
+  }
+  let hour = Number(match[1]) % 12
+  if (match[3].toUpperCase() === 'PM') hour += 12
+  return `${String(hour).padStart(2, '0')}:${match[2]}`
+}
+
+function fromTimeInputValue(value: string) {
+  const [hour, minute] = value.split(':').map(Number)
+  return new Date(2000, 0, 1, hour, minute).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })
+}
+
 export function CreateGalaDialog({ onClose, onCreate, transition, initial }: CreateGalaDialogProps) {
   const [title, setTitle] = useState(initial?.title ?? '')
   const [vibe, setVibe] = useState<VibeTag>(initial?.vibe ?? 'Tambay')
-  const [date, setDate] = useState(initial?.date ?? '2026-11-29')
-  const [callTime, setCallTime] = useState(initial?.callTime ?? '6:00 PM')
-  const [gcTime, setGcTime] = useState(initial?.gcTime ?? '6:30 PM')
+  const today = localDateValue()
+  const [date, setDate] = useState(initial?.date ?? today)
+  const [callTime, setCallTime] = useState(toTimeInputValue(initial?.callTime ?? '6:00 PM'))
+  const [startTime, setStartTime] = useState(toTimeInputValue(initial?.gcTime ?? '6:30 PM'))
   const [venue, setVenue] = useState(initial?.venue ?? '')
   const [address, setAddress] = useState(initial?.address ?? '')
   const [notes, setNotes] = useState(initial?.notes ?? '')
@@ -33,12 +56,16 @@ export function CreateGalaDialog({ onClose, onCreate, transition, initial }: Cre
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!title.trim() || !date || !venue.trim()) {
-      setError('Add a title, date, and venue to get this gala on the calendar.')
+    if (!title.trim() || !date || !callTime || !startTime || !venue.trim()) {
+      setError('Add a title, date, both times, and venue to get this gala on the calendar.')
+      return
+    }
+    if (!initial && date < today) {
+      setError('Choose today or a future date for this gala.')
       return
     }
     const validExpenses = expenses.filter((expense) => expense.label.trim() && Number(expense.amount) > 0).map((expense) => ({ label: expense.label.trim(), amount: Number(expense.amount), category: expense.category }))
-    onCreate({ title: title.trim(), vibe, date, callTime, gcTime, venue: venue.trim(), address: address.trim() || venue.trim(), notes: notes.trim(), quorum, expenses: validExpenses })
+    onCreate({ title: title.trim(), vibe, date, callTime: fromTimeInputValue(callTime), gcTime: fromTimeInputValue(startTime), venue: venue.trim(), address: address.trim() || venue.trim(), notes: notes.trim(), quorum, expenses: validExpenses })
   }
 
   return <ModalFrame title={initial ? 'Edit gala plan' : 'Plan a new gala'} subtitle={initial ? 'Update the details so everyone stays on the same page.' : 'Get the basics down. The barkada can take it from here.'} onClose={onClose} transition={transition} className="create-dialog">
@@ -46,10 +73,10 @@ export function CreateGalaDialog({ onClose, onCreate, transition, initial }: Cre
       <label className="field-label">What are we doing?<input autoFocus value={title} onChange={(event) => { setTitle(event.target.value); setError('') }} placeholder="e.g. Saturday seafood run" maxLength={80} /></label>
       <fieldset className="vibe-fieldset"><legend className="field-label">Pick the vibe</legend><div className="vibe-options">{vibes.map((option) => <button key={option} type="button" className={`vibe-choice${vibe === option ? ' active' : ''}`} aria-pressed={vibe === option} onClick={() => setVibe(option)}>{option}</button>)}</div></fieldset>
       <div className="form-grid two-up">
-        <label className="field-label">Date<input type="date" value={date} onChange={(event) => setDate(event.target.value)} /></label>
+        <div className="field-label"><span>Date</span><DatePickerField value={date} minDate={!initial ? today : undefined} onChange={setDate} /></div>
         <label className="field-label">Minimum headcount<div className="quorum-stepper"><button type="button" aria-label="Decrease minimum headcount" disabled={quorum <= 2} onClick={() => setQuorum((value) => Math.max(2, value - 1))}><Minus size={14} /></button><strong>{quorum}</strong><button type="button" aria-label="Increase minimum headcount" onClick={() => setQuorum((value) => value + 1)}><Plus size={14} /></button></div></label>
       </div>
-      <div className="form-grid two-up"><label className="field-label">Call time<input value={callTime} onChange={(event) => setCallTime(event.target.value)} placeholder="6:00 PM" /></label><label className="field-label">GC time<input value={gcTime} onChange={(event) => setGcTime(event.target.value)} placeholder="6:30 PM" /></label></div>
+      <div className="form-grid two-up time-fields"><div className="field-label"><span>Meet-up time</span><TimePickerField label="Meet-up time" value={callTime} onChange={setCallTime} /></div><div className="field-label"><span>Start time</span><TimePickerField label="Start time" value={startTime} onChange={setStartTime} /></div><p className="time-fields-help">Meet-up time is when everyone should arrive. Start time is when the activity begins.</p></div>
       <label className="field-label">Where to?<input value={venue} onChange={(event) => setVenue(event.target.value)} placeholder="Place or venue name" maxLength={100} /></label>
       <label className="field-label">Address for map links <span className="optional-label">Optional</span><input value={address} onChange={(event) => setAddress(event.target.value)} placeholder="Street, city, or landmark" maxLength={160} /></label>
       <label className="field-label">Notes <span className="optional-label">Optional</span><textarea value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Bring a jacket, share a ride, ambag for snacks…" maxLength={320} rows={2} /></label>

@@ -5,6 +5,7 @@ import { ModalFrame } from './ModalFrame'
 import type { Circle } from '../types'
 
 interface ProfileDialogProps {
+  today: string
   displayName: string
   currentUserId: string
   avatarUrl?: string
@@ -25,16 +26,12 @@ function initialsFor(name: string) {
   return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? '').join('') || 'Y'
 }
 
-export function ProfileDialog({ displayName, currentUserId, avatarUrl, onChangeAvatar, circles, theme, onThemeChange, onSaveName, onResetDemo, onReplayTour, email, onSignOut, onClose, transition }: ProfileDialogProps) {
+export function ProfileDialog({ today, displayName, currentUserId, avatarUrl, onChangeAvatar, circles, theme, onThemeChange, onSaveName, onResetDemo, onReplayTour, email, onSignOut, onClose, transition }: ProfileDialogProps) {
   const [name, setName] = useState(displayName)
   const [error, setError] = useState('')
   const [avatarError, setAvatarError] = useState('')
   const [avatarBusy, setAvatarBusy] = useState(false)
   const avatarInput = useRef<HTMLInputElement>(null)
-  const [today] = useState(() => {
-    const now = new Date()
-    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
-  })
   const upcomingRsvps = useMemo(() => circles.flatMap((circle) => circle.galas.flatMap((gala) => {
     if (gala.date < today) return []
     const rsvp = gala.rsvps.find((item) => item.memberId === currentUserId)

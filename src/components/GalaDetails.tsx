@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { ArrowUpRight, CalendarPlus, Check, Clock3, Download, ExternalLink, Link2, MapPin, PenLine, Plus, Trash2, UsersRound, X } from 'lucide-react'
 import type { Expense, Gala, GalaRecap, Member, RSVPStatus } from '../types'
-import { makeGoogleCalendarUrl, makeIcsFile } from '../utils/calendar'
+import { formatStartTime, makeGoogleCalendarUrl, makeIcsFile } from '../utils/calendar'
 import { AvatarContent } from './AvatarContent'
 
 interface GalaDetailsProps {
@@ -122,7 +122,7 @@ export function GalaDetails({ gala, members, isPast, canManage, canMarkOthersPai
     </div>}
     <div className="detail-section">
       <h3>The plan</h3>
-      <div className="plan-detail-row"><Clock3 size={16} /><div><strong>{gala.callTime} meet-up time</strong><span>Start time: {gala.gcTime}</span></div></div>
+      <div className="plan-detail-row"><Clock3 size={16} /><div><strong>{gala.callTime} meet-up time</strong><span>Start time: {formatStartTime(gala)}</span></div></div>
       <div className="plan-detail-row"><MapPin size={16} /><div><strong>{gala.venue}</strong><span>{gala.address}</span><span className="map-links"><a href={googleMapsUrl} target="_blank" rel="noreferrer">Google Maps <ExternalLink size={11} /></a><a href={wazeUrl} target="_blank" rel="noreferrer">Waze <ExternalLink size={11} /></a></span></div></div>
       {gala.notes && <p className="gala-notes">“{gala.notes}”</p>}
     </div>

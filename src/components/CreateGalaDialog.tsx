@@ -82,9 +82,11 @@ export function CreateGalaDialog({ onClose, onCreate, transition, initial }: Cre
   const [title, setTitle] = useState(initial?.title ?? '')
   const [vibe, setVibe] = useState<VibeTag>(initial?.vibe ?? 'Tambay')
   const today = localDateValue()
-  const [date, setDate] = useState(initial?.date ?? today)
-  const [callTime, setCallTime] = useState(toTimeInputValue(initial?.callTime ?? '6:00 PM'))
-  const [startTime, setStartTime] = useState(toTimeInputValue(initial?.gcTime ?? '6:30 PM'))
+  const eventSchedule = initial?.schedule ?? initial
+  const [timeZone] = useState(() => initial?.schedule?.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone)
+  const [date, setDate] = useState(eventSchedule?.date ?? today)
+  const [callTime, setCallTime] = useState(toTimeInputValue(eventSchedule?.callTime ?? '6:00 PM'))
+  const [startTime, setStartTime] = useState(toTimeInputValue(eventSchedule?.gcTime ?? '6:30 PM'))
   const [venue, setVenue] = useState(initial?.venue ?? '')
   const [address, setAddress] = useState(initial?.address ?? '')
   const [notes, setNotes] = useState(initial?.notes ?? '')
@@ -110,7 +112,7 @@ export function CreateGalaDialog({ onClose, onCreate, transition, initial }: Cre
       return
     }
     const validExpenses = expenses.filter((expense) => expense.label.trim() && Number(expense.amount) > 0).map((expense) => ({ label: expense.label.trim(), amount: Number(expense.amount), category: expense.category }))
-    onCreate({ title: title.trim(), vibe, date, callTime: fromTimeInputValue(callTime), gcTime: fromTimeInputValue(startTime), venue: venue.trim(), address: address.trim() || venue.trim(), notes: notes.trim(), quorum, expenses: validExpenses })
+    onCreate({ title: title.trim(), vibe, date, timeZone, callTime: fromTimeInputValue(callTime), gcTime: fromTimeInputValue(startTime), venue: venue.trim(), address: address.trim() || venue.trim(), notes: notes.trim(), quorum, expenses: validExpenses })
   }
 
   return <ModalFrame title={initial ? 'Edit gala plan' : 'Plan a new gala'} subtitle={initial ? 'Update the details so everyone stays on the same page.' : 'Get the basics down. The barkada can take it from here.'} onClose={onClose} transition={transition} className="create-dialog">
@@ -128,7 +130,7 @@ export function CreateGalaDialog({ onClose, onCreate, transition, initial }: Cre
           <div className="field-label"><span>Date</span><DatePickerField value={date} minDate={!initial ? today : undefined} onChange={setDate} /></div>
           <label className="field-label">Minimum headcount<div className="quorum-stepper"><button type="button" aria-label="Decrease minimum headcount" disabled={quorum <= 2} onClick={() => setQuorum((value) => Math.max(2, value - 1))}><Minus size={14} /></button><strong>{quorum}</strong><button type="button" aria-label="Increase minimum headcount" onClick={() => setQuorum((value) => value + 1)}><Plus size={14} /></button></div></label>
         </div>
-        <div className="form-grid two-up time-fields"><div className="field-label"><span>Meet-up time</span><TimePickerField label="Meet-up time" value={callTime} onChange={setCallTime} /></div><div className="field-label"><span>Start time</span><TimePickerField label="Start time" value={startTime} onChange={setStartTime} /></div><p className="time-fields-help">Meet-up time is when everyone should arrive. Start time is when the activity begins.</p></div>
+        <div className="form-grid two-up time-fields"><div className="field-label"><span>Meet-up time</span><TimePickerField label="Meet-up time" value={callTime} onChange={setCallTime} /></div><div className="field-label"><span>Start time</span><TimePickerField label="Start time" value={startTime} onChange={setStartTime} /></div><p className="time-fields-help">Times are entered in {timeZone.replaceAll('_', ' ')}. Friends see their local time.</p></div>
         <label className="field-label">Where to?<input value={venue} onChange={(event) => setVenue(event.target.value)} placeholder="Place or venue name" maxLength={100} /></label>
         <section className={`optional-details${showOptionalDetails ? ' is-open' : ''}`}>
           <button className="optional-details-toggle" type="button" aria-expanded={showOptionalDetails} aria-controls="optional-gala-details" onClick={() => setShowOptionalDetails((open) => !open)}>

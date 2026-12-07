@@ -22,6 +22,31 @@ function timeFromDatabase(value: unknown) {
   return new Date(2000, 0, 1, hour, minute).toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' })
 }
 
+function localDateKey(instant: Date) {
+  return [instant.getFullYear(), String(instant.getMonth() + 1).padStart(2, '0'), String(instant.getDate()).padStart(2, '0')].join('-')
+}
+
+function readSchedule(row: Row) {
+  const date = String(row.event_date)
+  const callTime = timeFromDatabase(row.call_time)
+  const gcTime = timeFromDatabase(row.gc_time)
+  // Read old databases during rollout. Their clock fields were Manila time.
+  const meetupAt = typeof row.meetup_at === 'string' ? row.meetup_at :
+    row.call_time ? date + 'T' + row.call_time + '+08:00' : null
+  const meetup = meetupAt ? new Date(meetupAt) : null
+  const start = typeof row.starts_at === 'string' ? new Date(row.starts_at) :
+    row.gc_time ? new Date(date + 'T' + row.gc_time + '+08:00') : null
+  if (start && meetup && !row.starts_at && start < meetup) start.setUTCDate(start.getUTCDate() + 1)
+  const clock = (value: Date) => value.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })
+  return {
+    date: meetup ? localDateKey(meetup) : start ? localDateKey(start) : date,
+    callTime: meetup ? clock(meetup) : '',
+    gcTime: start ? clock(start) : '',
+    schedule: { timeZone: String(row.event_time_zone ?? 'Asia/Manila'), date, callTime, gcTime,
+      meetupAt, startDate: start ? localDateKey(start) : date },
+  }
+}
+
 function timeToDatabase(value: string) {
   const match = value.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i)
   if (!match) return null
@@ -132,9 +157,7 @@ export async function loadCircles(client: SupabaseClient, userId: string): Promi
         id: galaId,
         title: String(gala.title),
         vibe: gala.vibe as Gala['vibe'],
-        date: String(gala.event_date),
-        callTime: timeFromDatabase(gala.call_time),
-        gcTime: timeFromDatabase(gala.gc_time),
+        ...readSchedule(gala),
         venue: String(gala.venue ?? ''),
         address: String(gala.address ?? ''),
         notes: String(gala.notes ?? ''),
@@ -251,6 +274,7 @@ function galaValues(circleId: string, userId: string, input: NewGalaInput, inclu
     title: input.title.trim(),
     vibe: input.vibe,
     event_date: input.date,
+    event_time_zone: input.timeZone,
     call_time: timeToDatabase(input.callTime),
     gc_time: timeToDatabase(input.gcTime),
     venue: input.venue.trim(),
@@ -286,16 +310,16 @@ async function syncExpenses(client: SupabaseClient, galaId: string, userId: stri
 
 export async function saveGala(client: SupabaseClient, circleId: string, userId: string, input: NewGalaInput, current?: Gala) {
   if (current) {
-    const { error } = await client.from('galas').update(galaValues(circleId, userId, input, false)).eq('id', current.id).select('id').single()
+    const { data, error } = await client.from('galas').update(galaValues(circleId, userId, input, false)).eq('id', current.id).select('id, meetup_at').single()
     errorOrThrow(error)
     await syncExpenses(client, current.id, userId, input.expenses, current.expenses)
-    return current.id
+    return { id: current.id, date: localDateKey(new Date(data!.meetup_at)) }
   }
-  const { data, error } = await client.from('galas').insert(galaValues(circleId, userId, input)).select('id').single()
+  const { data, error } = await client.from('galas').insert(galaValues(circleId, userId, input)).select('id, meetup_at').single()
   errorOrThrow(error)
   const galaId = String((data as unknown as Row).id)
   await syncExpenses(client, galaId, userId, input.expenses)
-  return galaId
+  return { id: galaId, date: localDateKey(new Date(data!.meetup_at)) }
 }
 
 export async function deleteGala(client: SupabaseClient, galaId: string) {

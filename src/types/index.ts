@@ -52,6 +52,14 @@ export interface GalaRecap {
 }
 
 export interface Gala {
+  schedule?: {
+    timeZone: string
+    date: string
+    callTime: string
+    gcTime: string
+    meetupAt: string | null
+    startDate: string
+  }
   id: string
   title: string
   vibe: VibeTag
@@ -79,6 +87,7 @@ export interface Circle {
 }
 
 export interface NewGalaInput {
+  timeZone: string
   title: string
   vibe: VibeTag
   date: string

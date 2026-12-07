@@ -56,9 +56,15 @@ function foldLine(line: string) {
 }
 
 function makeEventTimes(gala: Gala) {
-  const start = parseManilaDateTime(gala.date, gala.callTime)
+  const start = gala.schedule?.meetupAt ? new Date(gala.schedule.meetupAt) : parseManilaDateTime(gala.date, gala.callTime)
   const end = new Date(start.getTime() + DEFAULT_EVENT_DURATION_HOURS * 60 * 60 * 1000)
   return { start, end }
+}
+
+export function formatStartTime(gala: Gala) {
+  if (!gala.gcTime || !gala.schedule || gala.schedule.startDate === gala.date) return gala.gcTime
+  const day = new Date(gala.schedule.startDate + 'T12:00:00').toLocaleDateString('en-PH', { month: 'short', day: 'numeric' })
+  return day + ', ' + gala.gcTime
 }
 
 function formatLocation(gala: Gala) {
@@ -72,12 +78,11 @@ function formatLocation(gala: Gala) {
 
 export function makeGoogleCalendarUrl(gala: Gala) {
   const { start, end } = makeEventTimes(gala)
-  const details = [gala.notes.trim(), `Start time: ${gala.gcTime}`, 'Planned with Galaan.'].filter(Boolean).join('\n\n')
+  const details = [gala.notes.trim(), `Start time: ${formatStartTime(gala)} (${Intl.DateTimeFormat().resolvedOptions().timeZone})`, 'Planned with Galaan.'].filter(Boolean).join('\n\n')
   const params = new URLSearchParams({
     action: 'TEMPLATE',
     text: gala.title,
     dates: `${toUtcStamp(start)}/${toUtcStamp(end)}`,
-    ctz: 'Asia/Manila',
     details,
     location: formatLocation(gala),
   })
@@ -86,7 +91,7 @@ export function makeGoogleCalendarUrl(gala: Gala) {
 
 export function makeIcsFile(gala: Gala) {
   const { start, end } = makeEventTimes(gala)
-  const description = [gala.notes.trim(), `Start time: ${gala.gcTime}`, 'Planned with Galaan.'].filter(Boolean).join('\n\n')
+  const description = [gala.notes.trim(), `Start time: ${formatStartTime(gala)} (${Intl.DateTimeFormat().resolvedOptions().timeZone})`, 'Planned with Galaan.'].filter(Boolean).join('\n\n')
   const location = formatLocation(gala)
   const uid = `${gala.id}@galaan.app`
   const lines = [

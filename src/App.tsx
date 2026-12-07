@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { ArrowDownRight, CalendarDays, ChevronDown, CirclePlus, Plus, UserRound, UsersRound } from 'lucide-react'
+import { ArrowDownRight, CalendarDays, ChevronDown, Plus, UserRound, UsersRound } from 'lucide-react'
 import { CircleHubDialog } from './components/CircleHubDialog'
 import { CircleSwitcher } from './components/CircleSwitcher'
 import { AvatarContent } from './components/AvatarContent'
@@ -25,7 +25,10 @@ import './App.css'
 
 const PROFILE_STORAGE_KEY = 'galaan-profile-v1'
 const THEME_STORAGE_KEY = 'galaan-theme-v1'
-const INITIAL_MONTH = new Date(new Date().getFullYear(), new Date().getMonth(), 1)
+function currentMonth() {
+  const today = new Date()
+  return new Date(today.getFullYear(), today.getMonth(), 1)
+}
 const EMPTY_CIRCLE: Circle = { id: '', name: '', subtitle: '', color: '#5b7258', members: [], galas: [] }
 
 type ThemeMode = 'light' | 'dark'
@@ -93,7 +96,7 @@ function App() {
   const [activeCircleId, setActiveCircleId] = useState('')
   const [session, setSession] = useState<Session | null>(null)
   const [authLoaded, setAuthLoaded] = useState(false)
-  const [dataLoaded, setDataLoaded] = useState(false)
+  const [loadedUserId, setLoadedUserId] = useState<string | null>(null)
   const [profileReady, setProfileReady] = useState(false)
   const [circleBusy, setCircleBusy] = useState(false)
   const [joiningCircle, setJoiningCircle] = useState(false)
@@ -102,7 +105,7 @@ function App() {
   const [dataError, setDataError] = useState('')
   const [invitePending, setInvitePending] = useState(captureInviteToken)
   const [actionError, setActionError] = useState('')
-  const [month, setMonth] = useState(INITIAL_MONTH)
+  const [month, setMonth] = useState(currentMonth)
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
   const [selectedGalaId, setSelectedGalaId] = useState<string | null>(null)
   const [isCreateOpen, setIsCreateOpen] = useState(false)
@@ -121,22 +124,32 @@ function App() {
   const [pastExpanded, setPastExpanded] = useState(false)
   const [expandedPastMonths, setExpandedPastMonths] = useState<Set<string>>(() => new Set())
   const [savedNotice, setSavedNotice] = useState(false)
-  const [todayKey] = useState(() => getDateKey(new Date()))
+  const [todayKey, setTodayKey] = useState(() => getDateKey(new Date()))
   const reduceMotion = useReducedMotion()
   const sessionUserId = session?.user.id
-  const sessionName = session?.user.user_metadata.full_name ?? session?.user.user_metadata.name
-  const sessionEmail = session?.user.email
   const firstTourPending = session?.user.user_metadata.galaan_tour_pending === true
+
+  useEffect(() => {
+    let timer: number
+    function updateDay() {
+      const now = new Date()
+      setTodayKey(getDateKey(now))
+      const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+      window.clearTimeout(timer)
+      timer = window.setTimeout(updateDay, midnight.getTime() - now.getTime())
+    }
+    updateDay()
+    document.addEventListener('visibilitychange', updateDay)
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', updateDay)
+    }
+  }, [])
 
   useBodyScrollLock(Boolean(selectedGalaId), '(max-width: 720px)')
 
   useEffect(() => {
     if (!supabase) { setAuthLoaded(true); return }
-    supabase.auth.getSession().then(({ data, error }) => {
-      if (error) setAuthError(error.message)
-      setSession(data.session)
-      setAuthLoaded(true)
-    })
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession)
       setAuthLoaded(true)
@@ -147,38 +160,49 @@ function App() {
 
   useEffect(() => {
     const client = supabase
-    if (!sessionUserId || !client) { setCircles([]); setProfileReady(false); setDataLoaded(Boolean(authLoaded)); return }
+    if (!sessionUserId || !client) { setCircles([]); setProfileReady(false); setLoadedUserId(null); return }
     const currentUserId = sessionUserId
     let cancelled = false
     let refreshTimer: number | undefined
-    let refreshNumber = 0
+    let refreshing = false
+    let refreshAgain = false
     let lastAvatarRefresh = 0
     let lastVisibleRefresh = Date.now()
     let hasLoadedOnce = false
-    setDataLoaded(false)
     setDataError('')
     async function refresh() {
-      const request = ++refreshNumber
+      if (cancelled) return
+      if (refreshing) {
+        refreshAgain = true
+        return
+      }
+      refreshing = true
       try {
         const [nextCircles, profileResult] = await Promise.all([
           loadCircles(client!, currentUserId),
           client!.from('profiles').select('display_name, onboarding_completed').eq('id', currentUserId).maybeSingle(),
         ])
         if (profileResult.error) throw new Error(profileResult.error.message)
-        if (cancelled || request !== refreshNumber) return
+        if (cancelled) return
         setCircles(nextCircles)
         setActiveCircleId((current) => nextCircles.some((circle) => circle.id === current) ? current : nextCircles[0]?.id ?? '')
         const profile = profileResult.data as { display_name?: string; onboarding_completed?: boolean } | null
         setProfileReady(profile?.onboarding_completed === true)
-        setDisplayName(profile?.display_name ?? (typeof sessionName === 'string' ? sessionName : sessionEmail?.split('@')[0] ?? 'You'))
+        setDisplayName(profile?.display_name || 'You')
         hasLoadedOnce = true
         setDataError('')
         setActionError((current) => current.startsWith('Could not refresh your circles.') ? '' : current)
-        setDataLoaded(true)
+        setLoadedUserId(currentUserId)
       } catch (error) {
-        if (cancelled || request !== refreshNumber) return
+        if (cancelled) return
         if (hasLoadedOnce) setActionError('Could not refresh your circles. Your last loaded plans are still here; check your connection and try again shortly.')
-        else { setDataError(error instanceof Error ? error.message : 'Could not load your circles.'); setDataLoaded(true) }
+        else { setDataError(error instanceof Error ? error.message : 'Could not load your circles.'); setLoadedUserId(currentUserId) }
+      } finally {
+        refreshing = false
+        if (refreshAgain && !cancelled) {
+          refreshAgain = false
+          void refresh()
+        }
       }
     }
     void refresh()
@@ -213,7 +237,7 @@ function App() {
       if (refreshTimer) window.clearTimeout(refreshTimer)
       void client.removeChannel(channel)
     }
-  }, [sessionUserId, sessionName, sessionEmail, authLoaded])
+  }, [sessionUserId])
 
   useEffect(() => {
     if (!sessionUserId || !supabase || !profileReady) return
@@ -233,7 +257,7 @@ function App() {
         if (cancelled) return
         setCircles(loaded)
         setActiveCircleId(circleId)
-        setSelectedDate(null); setSelectedGalaId(null); setMonth(INITIAL_MONTH); setStatusFilter('all')
+        setSelectedDate(null); setSelectedGalaId(null); setMonth(currentMonth()); setStatusFilter('all')
         if (firstTourPending) setIsTourOpen(true)
       } catch (error) {
         try { sessionStorage.removeItem('galaan-pending-invite') } catch { /* ignore */ }
@@ -373,12 +397,12 @@ function App() {
   function saveGala(input: NewGalaInput) {
     const current = editingGalaId ? activeCircle.galas.find((gala) => gala.id === editingGalaId) : undefined
     void (async () => {
-      let galaId = current?.id ?? ''
-      const saved = await mutate(async () => { galaId = await saveGalaRow(supabase!, activeCircle.id, session!.user.id, input, current) })
+      let savedPlan = { id: current?.id ?? '', date: input.date }
+      const saved = await mutate(async () => { savedPlan = await saveGalaRow(supabase!, activeCircle.id, session!.user.id, input, current) })
       if (!saved) return
-      setMonth(new Date(Number(input.date.slice(0, 4)), Number(input.date.slice(5, 7)) - 1, 1))
-      setSelectedDate(input.date)
-      if (!current) setSelectedGalaId(galaId)
+      setMonth(new Date(Number(savedPlan.date.slice(0, 4)), Number(savedPlan.date.slice(5, 7)) - 1, 1))
+      setSelectedDate(savedPlan.date)
+      if (!current) setSelectedGalaId(savedPlan.id)
       setIsCreateOpen(false)
       setEditingGalaId(null)
     })()
@@ -436,7 +460,7 @@ function App() {
       const id = joining ? await redeemJoinCode(supabase, value) : await createCircle(supabase, value)
       await refreshCircles(id)
       setJoiningCircle(false); setSelectedGalaId(null); setSelectedDate(null)
-      setMonth(INITIAL_MONTH); setStatusFilter('all')
+      setMonth(currentMonth()); setStatusFilter('all')
       if (circles.length === 0 && session?.user.user_metadata.galaan_tour_pending === true) setIsTourOpen(true)
     } catch (error) { setActionError(error instanceof Error ? error.message : 'Could not open that circle. Try again.') }
     finally { setCircleBusy(false) }
@@ -446,7 +470,7 @@ function App() {
     if (!supabase || !session) throw new Error('Sign in again to create a circle.')
     const circleId = await createCircle(supabase, name)
     await refreshCircles(circleId)
-    setSelectedDate(null); setSelectedGalaId(null); setMonth(INITIAL_MONTH); setStatusFilter('all')
+    setSelectedDate(null); setSelectedGalaId(null); setMonth(currentMonth()); setStatusFilter('all')
     setActionError('')
   }
 
@@ -491,7 +515,7 @@ function App() {
     setActiveCircleId(circleId)
     setSelectedDate(null)
     setSelectedGalaId(null)
-    setMonth(INITIAL_MONTH)
+    setMonth(currentMonth())
     setStatusFilter('all')
   }
 
@@ -511,7 +535,7 @@ function App() {
   const dialogTransition = reduceMotion ? { duration: 0.01 } : { type: 'spring' as const, duration: 0.42, bounce: 0.12 }
 
   if (!isSupabaseConfigured) return <SignInScreen loading={false} invitePending={invitePending} error="Galaan’s Supabase settings are missing. Add the project URL and publishable key to the deployment settings." onEmailAuth={() => {}} />
-  if (!authLoaded || !dataLoaded || (session && profileReady && invitePending)) return <main className="account-screen"><section className="account-card"><a className="brand-lockup account-brand" href="#home"><span className="brand-mark" aria-hidden="true"><span /><span /><span /></span><span>galaan</span></a><h1>{authLoaded ? 'Getting your circles ready…' : 'Opening your barkada space…'}</h1><p>Loading your private plans and RSVPs.</p></section></main>
+  if (!authLoaded || (session && loadedUserId !== sessionUserId) || (session && profileReady && invitePending)) return <main className="account-screen"><section className="account-card"><a className="brand-lockup account-brand" href="#home"><span className="brand-mark" aria-hidden="true"><span /><span /><span /></span><span>galaan</span></a><h1>{authLoaded ? 'Getting your circles ready…' : 'Opening your barkada space…'}</h1><p>Loading your private plans and RSVPs.</p></section></main>
   if (!session) return <SignInScreen loading={authBusy} error={authError} invitePending={invitePending} onEmailAuth={(email, password, createAccount) => { void authenticateWithEmail(email, password, createAccount) }} />
   if (dataError) return <main className="account-screen"><section className="account-card"><h1>We couldn’t load your circles.</h1><p>{dataError}</p><button className="primary-button" type="button" onClick={() => window.location.reload()}>Try again</button><button className="account-signout" type="button" onClick={() => { void signOut() }}>Sign out</button></section></main>
   if (!profileReady) return <ProfileSetupScreen displayName={displayName} onSave={completeProfile} onSignOut={() => { void signOut() }} />
@@ -552,7 +576,7 @@ function App() {
               <GalaDetails key={selectedGala.id} gala={selectedGala} members={activeCircle.members} isPast={selectedGala.date < todayKey} canManage={selectedGala.createdBy === session.user.id} canMarkOthersPaid={activeCircle.role === 'organizer' || selectedGala.createdBy === session.user.id} onSign={() => { setSignatureGalaId(selectedGala.id); setIsSignatureOpen(true) }} onSetRsvp={chooseRsvp} onTogglePaid={(expenseId, memberId) => togglePaid(selectedGala.id, expenseId, memberId)} onAddExpense={() => setExpenseEditor({ galaId: selectedGala.id })} onEditExpense={(expense) => setExpenseEditor({ galaId: selectedGala.id, expense })} onDeleteExpense={(expenseId) => { const expense = selectedGala.expenses.find((item) => item.id === expenseId); if (expense) setConfirmAction({ kind: 'delete-expense', expenseId, name: expense.label }) }} onSaveRecap={(recap) => saveRecap(selectedGala.id, recap)} onEdit={() => { setEditingGalaId(selectedGala.id); setIsCreateOpen(true) }} onDelete={() => setConfirmAction({ kind: 'delete-gala', galaId: selectedGala.id, name: selectedGala.title })} onClose={() => setSelectedGalaId(null)} />
             </> : (
               <section className="gala-feed" aria-labelledby="month-feed-title">
-                <div className="feed-heading-row"><div><h2 id="month-feed-title">{monthFeedTitle}</h2><p>{selectedDate ? `Plans for ${new Intl.DateTimeFormat('en-PH', { month: 'short', day: 'numeric' }).format(new Date(`${selectedDate}T12:00:00`))}` : `${visibleMonthGalas.length} upcoming ${visibleMonthGalas.length === 1 ? 'plan' : 'plans'} in ${formatMonth(month)}`}</p></div><div className="feed-heading-actions">{selectedDate && <button className="text-action" type="button" onClick={() => setSelectedDate(null)}>Show all</button>}<button className="mobile-fab" type="button" onClick={() => setIsCreateOpen(true)} aria-label="Plan a gala"><CirclePlus size={18} /><span>Plan a gala</span></button></div></div>
+                <div className="feed-heading-row"><div><h2 id="month-feed-title">{monthFeedTitle}</h2><p>{selectedDate ? `Plans for ${new Intl.DateTimeFormat('en-PH', { month: 'short', day: 'numeric' }).format(new Date(`${selectedDate}T12:00:00`))}` : `${visibleMonthGalas.length} upcoming ${visibleMonthGalas.length === 1 ? 'plan' : 'plans'} in ${formatMonth(month)}`}</p></div><div className="feed-heading-actions">{selectedDate && <button className="text-action" type="button" onClick={() => setSelectedDate(null)}>Show all</button>}</div></div>
                 <div className="feed-filters" role="group" aria-label="Filter galas by quorum status">{([['all', 'All plans'], ['drawing', 'Drawing'], ['color', 'May Kulay Na']] as const).map(([value, label]) => <button key={value} className={`feed-filter${statusFilter === value ? ' active' : ''}`} type="button" aria-pressed={statusFilter === value} onClick={() => setStatusFilter(value)}>{label}</button>)}</div>
                 {visibleMonthGalas.length > 0 ? <div className="gala-list">{visibleMonthGalas.map((gala) => <GalaCard key={gala.id} gala={gala} members={activeCircle.members} selected={selectedGalaId === gala.id} onOpen={() => setSelectedGalaId(gala.id)} onSign={() => { setSignatureGalaId(gala.id); setIsSignatureOpen(true) }} />)}</div> : (
                   <div className="empty-plans"><CalendarDays size={20} /><div><strong>{emptyPlansTitle}</strong><span>{emptyPlansCopy}</span></div><button type="button" className="small-create" onClick={() => setIsCreateOpen(true)}>{activeCircle.galas.length === 0 ? 'Plan first gala' : 'Plan one'}</button></div>
@@ -579,7 +603,7 @@ function App() {
         {isTourOpen && <TourDialog circleName={activeCircle.name} hasGalas={activeCircle.galas.length > 0} onFinish={finishTour} transition={dialogTransition} />}
         {isSignatureOpen && signatureGala && <SignatureDialog gala={signatureGala} onClose={() => setIsSignatureOpen(false)} onConfirm={(signature) => commitRsvp(signatureGala.id, signature)} transition={dialogTransition} />}
         {isCircleHubOpen && <CircleHubDialog circle={activeCircle} onCreateCode={() => createJoinCode(supabase!, activeCircle.id)} onCreateInvite={createInvite} onLeave={() => leaveCircle(activeCircle.id)} onClose={() => setIsCircleHubOpen(false)} transition={dialogTransition} />}
-        {isProfileOpen && <ProfileDialog displayName={displayName} currentUserId={session.user.id} avatarUrl={activeCircle.members.find((member) => member.id === session.user.id)?.avatarUrl} onChangeAvatar={changeProfileAvatar} circles={circles} theme={theme} onThemeChange={setTheme} onSaveName={saveProfileName} onResetDemo={resetDemoData} email={session.user.email} onReplayTour={() => { setIsProfileOpen(false); setIsTourOpen(true) }} onSignOut={() => { void signOut() }} onClose={() => setIsProfileOpen(false)} transition={dialogTransition} />}
+        {isProfileOpen && <ProfileDialog today={todayKey} displayName={displayName} currentUserId={session.user.id} avatarUrl={activeCircle.members.find((member) => member.id === session.user.id)?.avatarUrl} onChangeAvatar={changeProfileAvatar} circles={circles} theme={theme} onThemeChange={setTheme} onSaveName={saveProfileName} onResetDemo={resetDemoData} email={session.user.email} onReplayTour={() => { setIsProfileOpen(false); setIsTourOpen(true) }} onSignOut={() => { void signOut() }} onClose={() => setIsProfileOpen(false)} transition={dialogTransition} />}
         {expenseEditor && <ExpenseEditorDialog key={`${expenseEditor.galaId}-${expenseEditor.expense?.id ?? 'new'}`} initial={expenseEditor.expense} onClose={() => setExpenseEditor(null)} onSave={(expense) => saveExpense(expenseEditor.galaId, expense, expenseEditor.expense?.id)} transition={dialogTransition} />}
         {confirmAction && <ConfirmDialog key={`${confirmAction.kind}-${confirmAction.kind === 'delete-gala' ? confirmAction.galaId : confirmAction.expenseId}`} title={confirmAction.kind === 'delete-gala' ? `Delete ${confirmAction.name}?` : `Remove ${confirmAction.name}?`} message={confirmAction.kind === 'delete-gala' ? 'The gala, its RSVPs, expenses, and recap will be removed for everyone in this circle.' : 'This cost and its payment statuses will be removed from the ambagan.'} confirmLabel={confirmAction.kind === 'delete-gala' ? 'Delete gala' : 'Remove expense'} onConfirm={confirmChange} onClose={() => setConfirmAction(null)} transition={dialogTransition} />}
       </AnimatePresence>

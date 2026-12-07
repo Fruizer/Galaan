@@ -260,7 +260,7 @@
 .member-avatar:first-child { margin-left: 0; }
 .member-avatar { overflow: hidden; }
 .member-avatar.more-members { color: #77736c; background: #ebe4d8; }
-.mobile-fab, .detail-mobile-scrim { display: none; }
+.detail-mobile-scrim { display: none; }
 .dialog-backdrop { position: fixed; z-index: 50; inset: 0; display: grid; place-items: center; padding: 24px; background: #29252278; backdrop-filter: blur(3px); }
 .dialog-panel { width: min(100%, 590px); max-height: min(90vh, 850px); overflow: auto; padding: 24px; border: 1px solid #e6ddce; border-radius: 20px; background: #fbf8f0; box-shadow: 0 22px 70px #201b1540; transform-origin: center; }
 .create-dialog { width: min(100%, 660px); }
@@ -500,8 +500,7 @@
   .detail-column > .details-panel { position: fixed; z-index: 40; right: 0; bottom: 0; left: 0; display: block; width: min(100%, 620px); max-height: 87dvh; overflow-y: auto; margin: 0 auto; padding: 19px 18px max(20px, env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; box-shadow: 0 -14px 45px #201b1530; }
   .member-strip { margin-top: 3px; padding: 14px 16px; border-radius: 14px; }
   .circle-note-panel { display: none; }
-  .mobile-fab { display: none; }
-  .mobile-fab:active { transform: scale(.96); }
+  .empty-plans .small-create { display: none; }
   .dialog-backdrop { place-items: end center; padding: 0; }
   .dialog-panel { width: min(100%, 600px); max-height: min(92dvh, 870px); padding: 21px 18px max(18px, env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; }
   .dialog-heading { margin-bottom: 16px; }
@@ -804,8 +803,6 @@
 }
 
 @media (max-width: 380px) {
-  .mobile-fab { width: 38px; min-height: 38px; padding: 0; }
-  .mobile-fab span { display: none; }
   .feed-heading-actions { gap: 5px; }
 }
 
@@ -1305,3 +1302,21 @@ html[data-theme="dark"] .past-month-toggle:hover strong { color: #ffb09a; }
   .member-strip-heading { font-size: 12px; }
   .member-strip-heading span + span, .member-strip-heading button { font-size: 11px; }
 }
+
+html[data-theme="dark"] .circle-note-foot,
+html[data-theme="dark"] .account-card > p,
+html[data-theme="dark"] .account-card > small,
+html[data-theme="dark"] .account-signout,
+html[data-theme="dark"] .time-fields-help { color: var(--text-secondary); }
+html[data-theme="dark"] .email-auth-form label,
+html[data-theme="dark"] .circle-start-form label { color: var(--ink); }
+html[data-theme="dark"] .email-auth-form input {
+  color: var(--ink);
+  background: var(--surface-inset);
+  border-color: var(--line);
+}
+html[data-theme="dark"] .email-auth-form input::placeholder { color: var(--text-muted); }
+html[data-theme="dark"] .auth-mode-toggle { color: var(--leaf); }
+html[data-theme="dark"] .circle-create-action,
+html[data-theme="dark"] .time-picker-preview span,
+html[data-theme="dark"] .calendar-picker-day.is-today:not(.is-selected) { color: #ffad95; }

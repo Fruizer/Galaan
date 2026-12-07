@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock3, X } from 'lucide-react'
 
@@ -30,6 +30,121 @@ function formatDate(value: string) {
 function formatTime(value: string) {
   const [hour, minute] = value.split(':').map(Number)
   return new Date(2000, 0, 1, hour, minute).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })
+}
+
+const hourOptions = Array.from({ length: 12 }, (_, index) => index + 1)
+const minuteOptions = Array.from({ length: 60 }, (_, index) => index)
+const periodOptions = ['AM', 'PM'] as const
+const TIME_WHEEL_ROW_HEIGHT = 44
+const TIME_WHEEL_CYCLES = 9
+const TIME_WHEEL_CENTER_CYCLE = Math.floor(TIME_WHEEL_CYCLES / 2)
+
+function countHourBoundaryCrossings(fromIndex: number, toIndex: number) {
+  if (toIndex > fromIndex) {
+    const firstBoundary = Math.floor((fromIndex - 11) / 12) + 1
+    const lastBoundary = Math.floor((toIndex - 11) / 12)
+    return Math.max(0, lastBoundary - firstBoundary + 1)
+  }
+  if (toIndex < fromIndex) {
+    const firstBoundary = Math.floor((toIndex - 11) / 12) + 1
+    const lastBoundary = Math.floor((fromIndex - 11) / 12)
+    return Math.max(0, lastBoundary - firstBoundary + 1)
+  }
+  return 0
+}
+
+function TimeScrollWheel({ label, options, value, onChange, formatOption = String, countBoundaryCrossings, loop = true }: {
+  label: string
+  options: readonly (number | string)[]
+  value: number | string
+  onChange: (value: number | string, crossedBoundaries: number) => void
+  formatOption?: (value: number | string) => string
+  countBoundaryCrossings?: (fromIndex: number, toIndex: number) => number
+  loop?: boolean
+}) {
+  const id = useId()
+  const wheelRef = useRef<HTMLDivElement>(null)
+  const lastValueRef = useRef(value)
+  const cycles = loop ? TIME_WHEEL_CYCLES : 1
+  const centerCycle = loop ? TIME_WHEEL_CENTER_CYCLE : 0
+  const startingPhysicalIndex = centerCycle * options.length + Math.max(0, options.indexOf(value))
+  const activePhysicalIndexRef = useRef(startingPhysicalIndex)
+  const [activePhysicalIndex, setActivePhysicalIndex] = useState(startingPhysicalIndex)
+  const selectedIndex = Math.max(0, options.indexOf(value))
+  const repeatedOptions = useMemo(() => Array.from({ length: cycles }, (_, cycle) => options.map((option, optionIndex) => ({ option, optionIndex, key: `${cycle}-${optionIndex}` }))).flat(), [cycles, options])
+
+  useLayoutEffect(() => {
+    const index = centerCycle * options.length + selectedIndex
+    if (wheelRef.current) wheelRef.current.scrollTop = index * TIME_WHEEL_ROW_HEIGHT
+    activePhysicalIndexRef.current = index
+    setActivePhysicalIndex(index)
+    lastValueRef.current = value
+  }, [])
+
+  useEffect(() => {
+    if (lastValueRef.current === value) return
+    lastValueRef.current = value
+    const wheel = wheelRef.current
+    const nextIndex = centerCycle * options.length + selectedIndex
+    activePhysicalIndexRef.current = nextIndex
+    setActivePhysicalIndex(nextIndex)
+    if (wheel && Math.abs(wheel.scrollTop - nextIndex * TIME_WHEEL_ROW_HEIGHT) > TIME_WHEEL_ROW_HEIGHT / 2) wheel.scrollTop = nextIndex * TIME_WHEEL_ROW_HEIGHT
+  }, [options.length, selectedIndex, value])
+
+  function selectPhysicalIndex(index: number) {
+    const nextIndex = Math.max(0, Math.min(repeatedOptions.length - 1, index))
+    const entry = repeatedOptions[nextIndex]
+    if (!entry) return
+    const crossedBoundaries = countBoundaryCrossings?.(activePhysicalIndexRef.current, nextIndex) ?? 0
+    const cycle = Math.floor(nextIndex / options.length)
+    const centeredIndex = loop && (cycle <= 1 || cycle >= cycles - 2)
+      ? centerCycle * options.length + entry.optionIndex
+      : nextIndex
+    activePhysicalIndexRef.current = centeredIndex
+    setActivePhysicalIndex(centeredIndex)
+    lastValueRef.current = entry.option
+    onChange(entry.option, crossedBoundaries)
+    if (wheelRef.current) wheelRef.current.scrollTop = centeredIndex * TIME_WHEEL_ROW_HEIGHT
+  }
+
+  function handleScroll() {
+    const wheel = wheelRef.current
+    if (!wheel) return
+    const index = Math.max(0, Math.min(repeatedOptions.length - 1, Math.round(wheel.scrollTop / TIME_WHEEL_ROW_HEIGHT)))
+    const entry = repeatedOptions[index]
+    if (!entry) return
+    const previousIndex = activePhysicalIndexRef.current
+    const crossedBoundaries = countBoundaryCrossings?.(previousIndex, index) ?? 0
+    const cycle = Math.floor(index / options.length)
+    const centeredIndex = loop && (cycle <= 1 || cycle >= cycles - 2)
+      ? centerCycle * options.length + entry.optionIndex
+      : index
+    activePhysicalIndexRef.current = centeredIndex
+    setActivePhysicalIndex(centeredIndex)
+    if (entry.option !== lastValueRef.current || crossedBoundaries > 0) {
+      lastValueRef.current = entry.option
+      onChange(entry.option, crossedBoundaries)
+    }
+    if (centeredIndex !== index) wheel.scrollTop = centeredIndex * TIME_WHEEL_ROW_HEIGHT
+  }
+
+  function handleKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      selectPhysicalIndex(activePhysicalIndex + (event.key === 'ArrowDown' ? 1 : -1))
+    } else if (event.key === 'Home' || event.key === 'End') {
+      event.preventDefault()
+      const cycle = Math.floor(activePhysicalIndex / options.length)
+      selectPhysicalIndex(cycle * options.length + (event.key === 'Home' ? 0 : options.length - 1))
+    }
+  }
+
+  return <div className="time-scroll-column">
+    <span>{label}</span>
+    <div ref={wheelRef} className="time-scroll-wheel" role="listbox" aria-label={label} aria-activedescendant={`${id}-option-${activePhysicalIndex}`} tabIndex={0} onScroll={handleScroll} onKeyDown={handleKeyDown}>
+      {repeatedOptions.map(({ option, key }, index) => <div key={key} id={`${id}-option-${index}`} role="option" aria-selected={index === activePhysicalIndex} className={`time-scroll-option${index === activePhysicalIndex ? ' is-selected' : ''}`} onClick={() => selectPhysicalIndex(index)}>{formatOption(option)}</div>)}
+    </div>
+  </div>
 }
 
 function PickerLayer({ anchorRef, onDismiss, className, children, initialFocusSelector }: {
@@ -208,12 +323,15 @@ export function TimePickerField({ label, value, onChange }: TimePickerFieldProps
   const [rawHour, rawMinute] = value.split(':').map(Number)
   const initialHour = Number.isFinite(rawHour) ? rawHour : 18
   const [hour, setHour] = useState(initialHour % 12 || 12)
+  const hourRef = useRef(initialHour % 12 || 12)
   const [minute, setMinute] = useState(Number.isFinite(rawMinute) ? rawMinute : 0)
   const [period, setPeriod] = useState(initialHour >= 12 ? 'PM' : 'AM')
 
   useEffect(() => {
     if (!open) return
-    setHour(initialHour % 12 || 12)
+    const nextHour = initialHour % 12 || 12
+    hourRef.current = nextHour
+    setHour(nextHour)
     setMinute(Number.isFinite(rawMinute) ? rawMinute : 0)
     setPeriod(initialHour >= 12 ? 'PM' : 'AM')
   }, [open, value, initialHour, rawMinute])
@@ -224,6 +342,14 @@ export function TimePickerField({ label, value, onChange }: TimePickerFieldProps
   }
   const shownHour = String(hour).padStart(2, '0')
   const shownMinute = String(minute).padStart(2, '0')
+
+  function changeHour(nextHour: number, crossedBoundaries = 0) {
+    if (crossedBoundaries % 2 === 1) {
+      setPeriod((current) => current === 'AM' ? 'PM' : 'AM')
+    }
+    hourRef.current = nextHour
+    setHour(nextHour)
+  }
 
   function setNextTime() {
     const hour24 = hour % 12 + (period === 'PM' ? 12 : 0)
@@ -260,6 +386,11 @@ export function TimePickerField({ label, value, onChange }: TimePickerFieldProps
           <span>Period</span>
           {(['AM', 'PM'] as const).map((option) => <button key={option} type="button" className={period === option ? 'is-selected' : ''} aria-pressed={period === option} onClick={() => setPeriod(option)}>{option}{period === option && <Check size={14} />}</button>)}
         </div>
+      </div>
+      <div className="time-picker-controls time-scroll-controls">
+        <TimeScrollWheel label="Hour" options={hourOptions} value={hour} onChange={(next, crossedBoundaries) => changeHour(Number(next), crossedBoundaries)} countBoundaryCrossings={countHourBoundaryCrossings} formatOption={(next) => String(next).padStart(2, '0')} />
+        <TimeScrollWheel label="Minute" options={minuteOptions} value={minute} onChange={(next) => setMinute(Number(next))} formatOption={(next) => String(next).padStart(2, '0')} />
+        <TimeScrollWheel label="Period" options={periodOptions} value={period} onChange={(next) => setPeriod(String(next) as 'AM' | 'PM')} loop={false} />
       </div>
       <div className="picker-popover-footer time-picker-footer">
         <button type="button" className="picker-secondary-action" onClick={() => close(true)}>Cancel</button>

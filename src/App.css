@@ -321,6 +321,7 @@
 .picker-primary-action { border-color: var(--tomato); color: #fffaf0; background: var(--tomato); }
 .picker-primary-action:hover { background: var(--tomato-dark); }
 .time-picker-popover { width: min(310px, calc(100vw - 24px)); }
+.time-picker-controls.time-scroll-controls { display: none; }
 .time-picker-preview { padding: 3px 0 14px; color: var(--ink); text-align: center; font-family: Georgia, "Palatino Linotype", serif; font-size: 34px; font-variant-numeric: tabular-nums; letter-spacing: -.04em; }
 .time-picker-preview span { margin-left: 2px; color: var(--tomato-dark); font-family: "Avenir Next", Avenir, "Segoe UI", sans-serif; font-size: 15px; font-weight: 750; letter-spacing: 0; }
 .time-picker-controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 12px 8px; border: 1px solid var(--line-subtle); border-radius: 13px; background: var(--surface-inset); }
@@ -332,6 +333,13 @@
 .time-wheel output { width: 50px; height: 42px; display: grid; place-items: center; border: 1px solid var(--line-subtle); border-radius: 10px; color: var(--ink); background: var(--paper); font-size: 20px; font-weight: 740; font-variant-numeric: tabular-nums; }
 .time-period button { width: 58px; min-height: 35px; display: flex; align-items: center; justify-content: center; gap: 4px; border: 1px solid var(--line-subtle); border-radius: 9px; color: var(--text-secondary); background: var(--surface-raised); font-size: 11px; font-weight: 720; cursor: pointer; }
 .time-period button.is-selected { border-color: #3e5842; color: #fffaf0; background: #3e5842; }
+.time-scroll-column { display: flex; min-width: 0; flex-direction: column; align-items: center; gap: 7px; }
+.time-scroll-column > span { min-height: 15px; color: var(--text-muted); font-size: 10px; font-weight: 720; }
+.time-scroll-wheel { position: relative; width: 100%; height: 176px; overflow-y: auto; padding-block: 66px; border-radius: 12px; scroll-snap-type: y mandatory; scroll-padding-block: 66px; scrollbar-width: none; overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch; mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent); }
+.time-scroll-wheel::-webkit-scrollbar { display: none; }
+.time-scroll-option { height: 44px; display: grid; place-items: center; border: 1px solid transparent; border-radius: 10px; color: var(--text-muted); opacity: .72; font-size: 18px; font-variant-numeric: tabular-nums; scroll-snap-align: center; user-select: none; cursor: pointer; }
+.time-scroll-option.is-selected { border-color: var(--line); color: var(--forest); background: var(--surface-raised); opacity: 1; font-weight: 760; }
+.time-scroll-wheel:focus-visible { outline: 3px solid var(--tomato); outline-offset: 2px; }
 .time-picker-footer { justify-content: flex-end; }
 .time-picker-footer .picker-secondary-action { margin-right: auto; }
 .picker-field-trigger:focus-visible, .picker-popover button:focus-visible { outline: 3px solid #b95a3c; outline-offset: 2px; }
@@ -797,6 +805,7 @@
 
 /* Night mode keeps Galaan's warm paper and leaf identity, with deeper layered surfaces. */
 html[data-theme="dark"] .app-shell { color: var(--ink); background: var(--page-bg); }
+html[data-theme="dark"] .time-scroll-option.is-selected { color: #d7e8ce; border-color: #526250; background: #354337; }
 html[data-theme="dark"] .topbar { border-color: #353e37; }
 html[data-theme="dark"] .brand-mark::after { background: #e4dfd5; }
 html[data-theme="dark"] .circle-switcher-trigger,
@@ -1248,11 +1257,12 @@ html[data-theme="dark"] .decision-danger:hover:not(:disabled) { background: #d06
   .picker-popover-footer > span { font-size: 11px; }
   .picker-secondary-action, .picker-primary-action { min-height: 46px; padding-inline: 16px; font-size: 12px; }
   .time-picker-preview { font-size: 40px; }
+  .time-picker-controls:not(.time-scroll-controls) { display: none; }
+  .time-picker-controls.time-scroll-controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 12px 8px; }
   .time-picker-controls { gap: 12px; padding: 14px 10px; }
-  .time-wheel > span, .time-period > span { font-size: 11px; }
-  .time-wheel button { width: 52px; height: 38px; }
-  .time-wheel output { width: 58px; height: 48px; font-size: 22px; }
-  .time-period button { width: 66px; min-height: 42px; font-size: 12px; }
+  .time-scroll-column > span { font-size: 11px; }
+  .time-scroll-wheel { height: 184px; padding-block: 70px; scroll-padding-block: 70px; }
+  .time-scroll-option { height: 44px; font-size: 20px; }
   .time-picker-footer .picker-primary-action { min-width: 120px; }
 }
 

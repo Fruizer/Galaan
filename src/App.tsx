@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { ArrowDownRight, CalendarDays, ChevronDown, CirclePlus, MapPin, PartyPopper, Plus, Sparkles, UserRound, UsersRound } from 'lucide-react'
+import { ArrowDownRight, CalendarDays, ChevronDown, CirclePlus, Plus, UserRound, UsersRound } from 'lucide-react'
 import { CircleHubDialog } from './components/CircleHubDialog'
 import { CircleSwitcher } from './components/CircleSwitcher'
 import { AvatarContent } from './components/AvatarContent'
@@ -119,6 +119,7 @@ function App() {
   const [expenseEditor, setExpenseEditor] = useState<{ galaId: string; expense?: Expense } | null>(null)
   const [statusFilter, setStatusFilter] = useState<'all' | 'drawing' | 'color'>('all')
   const [pastExpanded, setPastExpanded] = useState(false)
+  const [expandedPastMonths, setExpandedPastMonths] = useState<Set<string>>(() => new Set())
   const [savedNotice, setSavedNotice] = useState(false)
   const [todayKey] = useState(() => getDateKey(new Date()))
   const reduceMotion = useReducedMotion()
@@ -271,19 +272,41 @@ function App() {
   )
   const upcomingMonths = useMemo(() => {
     const months = new Map<string, Gala[]>()
-    activeCircle.galas.filter((gala) => gala.date.slice(0, 7) > currentMonthKey).sort((a, b) => a.date.localeCompare(b.date)).forEach((gala) => {
+    activeCircle.galas.filter((gala) => gala.date >= todayKey && gala.date.slice(0, 7) > currentMonthKey).sort((a, b) => a.date.localeCompare(b.date)).forEach((gala) => {
       const key = gala.date.slice(0, 7)
       months.set(key, [...(months.get(key) ?? []), gala])
     })
     return [...months.entries()]
-  }, [activeCircle.galas, currentMonthKey])
+  }, [activeCircle.galas, currentMonthKey, todayKey])
 
   const matchesFilter = (gala: Gala) => statusFilter === 'all' || (statusFilter === 'color' ? isUnlocked(gala) : !isUnlocked(gala))
-  const monthFeedGalas = selectedDate ? monthGalas.filter((gala) => gala.date === selectedDate) : monthGalas.filter((gala) => gala.date >= todayKey)
+  const monthFeedGalas = selectedDate ? monthGalas.filter((gala) => gala.date === selectedDate && gala.date >= todayKey) : monthGalas.filter((gala) => gala.date >= todayKey)
   const visibleMonthGalas = monthFeedGalas.filter(matchesFilter)
   const visibleUpcoming = selectedDate ? [] : upcomingMonths.map(([key, galas]) => [key, galas.filter(matchesFilter)] as [string, Gala[]]).filter(([, galas]) => galas.length > 0)
   const pastGalas = activeCircle.galas.filter((gala) => gala.date < todayKey).sort((a, b) => b.date.localeCompare(a.date))
-  const visiblePastGalas = selectedDate ? [] : pastGalas.filter(matchesFilter)
+  const visiblePastGalas = selectedDate && selectedDate >= todayKey ? [] : pastGalas.filter(matchesFilter)
+  const currentMonthPastCount = pastGalas.filter((gala) => gala.date.slice(0, 7) === currentMonthKey).length
+  const viewedMonthPastCount = monthGalas.filter((gala) => gala.date < todayKey).length
+  const nextUpcomingMonth = visibleUpcoming[0]?.[0]
+  const nextUpcomingMonthLabel = nextUpcomingMonth
+    ? formatMonth(new Date(Number(nextUpcomingMonth.slice(0, 4)), Number(nextUpcomingMonth.slice(5, 7)) - 1, 1))
+    : null
+  const emptyPlansTitle = selectedDate
+    ? selectedDate < todayKey ? 'That date is in the past.' : 'No gala on this date yet.'
+    : statusFilter !== 'all'
+      ? `No ${statusFilter === 'drawing' ? 'Drawing' : 'May Kulay Na'} plans in ${formatMonth(month)}.`
+      : viewedMonthPastCount > 0
+        ? currentMonthPastCount > 0 && currentMonthKey === todayKey.slice(0, 7) ? 'No upcoming galas left this month.' : `All ${formatMonth(month)} galas have passed.`
+        : activeCircle.galas.length === 0 ? 'Start this circle’s first gala.' : `No galas planned in ${formatMonth(month)} yet.`
+  const emptyPlansCopy = selectedDate
+    ? selectedDate < todayKey ? 'Past plans are in the archive below; adjust the filter if needed.' : 'Make the first move and invite the barkada.'
+    : statusFilter !== 'all'
+      ? 'Try another filter or plan a new gala.'
+      : viewedMonthPastCount > 0
+        ? 'Past plans are saved in the archive below.'
+        : activeCircle.galas.length === 0
+          ? 'Pick a date and start bringing this circle together.'
+          : nextUpcomingMonthLabel ? `Your next plans are in ${nextUpcomingMonthLabel}.` : pastGalas.length > 0 ? 'This circle’s past plans are saved in the archive below.' : 'Try another month or make a new plan.'
   const pastGalasByMonth = new Map<string, Gala[]>()
   visiblePastGalas.forEach((gala) => {
     const key = gala.date.slice(0, 7)
@@ -503,7 +526,7 @@ function App() {
         </a>
         <div className="topbar-context">
           <CircleSwitcher circles={circles} activeCircle={activeCircle} onSelect={switchCircle} onCreate={() => setIsCreateCircleOpen(true)} onJoin={() => setJoiningCircle(true)} />
-          <button className="invite-trigger" type="button" onClick={() => setIsCircleHubOpen(true)}><UsersRound size={14} /><span>Members</span></button>
+          <button className="invite-trigger" type="button" aria-label={`Open circle members, ${activeCircle.members.length} total`} onClick={() => setIsCircleHubOpen(true)}><UsersRound size={14} /><span>Members · {activeCircle.members.length}</span></button>
         </div>
         <button className="profile-trigger" type="button" aria-label="Open profile" onClick={() => setIsProfileOpen(true)}><span className="profile-trigger-avatar"><AvatarContent src={currentMember?.avatarUrl} fallback={initialsFor(displayName)} /></span><span className="profile-trigger-name">{displayName}</span><UserRound className="profile-trigger-icon" size={14} /></button>
         <button className="top-create-button" type="button" aria-label="Plan a gala" onClick={() => setIsCreateOpen(true)}><Plus size={17} strokeWidth={2.3} /><span>Plan a gala</span></button>
@@ -516,40 +539,38 @@ function App() {
       <main id="home" className="dashboard-wrap">
         <div className="welcome-row">
           <div><h1>Make time for your people.</h1><p className="welcome-copy">Good plans deserve more than “G, maybe.”</p></div>
-          <div className="circle-count" aria-label={`${activeCircle.members.length} circle members`}><UsersRound size={15} /><span>{activeCircle.members.length} in this circle</span></div>
         </div>
 
         <div className="dashboard-grid">
-          <section className="calendar-column" aria-label="Circle calendar and galas">
+          <section className="calendar-column" aria-label="Circle calendar">
             <MonthCalendar month={month} galas={activeCircle.galas} selectedDate={selectedDate} onSelectDate={setSelectedDate} onShiftMonth={shiftMonth} />
-            <section className="gala-feed" aria-labelledby="month-feed-title">
-              <div className="feed-heading-row"><div><h2 id="month-feed-title">{monthFeedTitle}</h2><p>{selectedDate ? `Plans for ${new Intl.DateTimeFormat('en-PH', { month: 'short', day: 'numeric' }).format(new Date(`${selectedDate}T12:00:00`))}` : `${visibleMonthGalas.length} upcoming ${visibleMonthGalas.length === 1 ? 'plan' : 'plans'} in ${formatMonth(month)}`}</p></div><div className="feed-heading-actions">{selectedDate && <button className="text-action" type="button" onClick={() => setSelectedDate(null)}>Show all</button>}<button className="mobile-fab" type="button" onClick={() => setIsCreateOpen(true)} aria-label="Plan a gala"><CirclePlus size={18} /><span>Plan a gala</span></button></div></div>
-              <div className="feed-filters" role="group" aria-label="Filter galas by quorum status">{([['all', 'All plans'], ['drawing', 'Drawing'], ['color', 'May Kulay Na']] as const).map(([value, label]) => <button key={value} className={`feed-filter${statusFilter === value ? ' active' : ''}`} type="button" aria-pressed={statusFilter === value} onClick={() => setStatusFilter(value)}>{label}</button>)}</div>
-              {visibleMonthGalas.length > 0 ? <div className="gala-list">{visibleMonthGalas.map((gala) => <GalaCard key={gala.id} gala={gala} members={activeCircle.members} selected={selectedGalaId === gala.id} onOpen={() => setSelectedGalaId(gala.id)} onSign={() => { setSignatureGalaId(gala.id); setIsSignatureOpen(true) }} />)}</div> : (
-                <div className="empty-plans"><CalendarDays size={20} /><div><strong>{selectedDate ? 'No gala on this date yet.' : statusFilter === 'all' ? 'No galas this month yet.' : `No ${statusFilter === 'drawing' ? 'Drawing' : 'May Kulay Na'} plans here.`}</strong><span>{selectedDate ? 'Make the first move and invite the barkada.' : 'Try another filter or start a new plan.'}</span></div><button type="button" className="small-create" onClick={() => setIsCreateOpen(true)}>Plan one</button></div>
-              )}
-              {visibleUpcoming.length > 0 && <section className="upcoming-section" aria-labelledby="upcoming-title">
-                <div className="feed-heading-row upcoming-heading"><div><h2 id="upcoming-title">Upcoming galas</h2><p>The next months are already looking good.</p></div><ArrowDownRight size={19} aria-hidden="true" /></div>
-                {visibleUpcoming.map(([monthKey, galas]) => {
-                  const [year, monthNumber] = monthKey.split('-').map(Number)
-                  const upcomingMonth = new Date(year, monthNumber - 1, 1)
-                  return <div className="future-month" key={monthKey}><div className="future-month-label">{formatMonth(upcomingMonth)}</div><div className="gala-list">{galas.map((gala) => <GalaCard key={gala.id} gala={gala} members={activeCircle.members} selected={selectedGalaId === gala.id} onOpen={() => { setSelectedGalaId(gala.id); setMonth(upcomingMonth); setSelectedDate(gala.date) }} onSign={() => { setSignatureGalaId(gala.id); setIsSignatureOpen(true) }} />)}</div></div>
-                })}
-              </section>}
-              {visiblePastGalas.length > 0 && <section className="past-section" aria-labelledby="past-title"><div className="past-heading"><div><h2 id="past-title">Past galas</h2><p>{visiblePastGalas.length} {visiblePastGalas.length === 1 ? 'gala' : 'galas'} · grouped by month</p></div><button className="past-toggle" type="button" aria-expanded={pastExpanded} aria-controls="past-galas-list" onClick={() => setPastExpanded((expanded) => !expanded)}>{pastExpanded ? 'Hide' : 'Show'}<ChevronDown size={16} aria-hidden="true" /></button></div><div className="past-months" id="past-galas-list" hidden={!pastExpanded}>{[...pastGalasByMonth.entries()].map(([monthKey, galas]) => { const [year, monthNumber] = monthKey.split('-').map(Number); return <section className="past-month-group" key={monthKey} aria-label={formatMonth(new Date(year, monthNumber - 1, 1))}><h3>{formatMonth(new Date(year, monthNumber - 1, 1))}</h3><div className="gala-list">{galas.map((gala) => <GalaCard key={gala.id} gala={gala} members={activeCircle.members} selected={selectedGalaId === gala.id} onOpen={() => setSelectedGalaId(gala.id)} onSign={() => setSelectedGalaId(gala.id)} isPast />)}</div></section> })}</div></section>}
-            </section>
           </section>
 
-          <aside className="detail-column" aria-label="Selected gala details">
+          <aside className="detail-column" aria-label={selectedGala ? 'Selected gala details and circle members' : 'Circle gala agenda and members'}>
             {selectedGala ? <>
               <button className="detail-mobile-scrim" type="button" aria-label="Close gala details" onClick={() => setSelectedGalaId(null)} />
               <GalaDetails key={selectedGala.id} gala={selectedGala} members={activeCircle.members} isPast={selectedGala.date < todayKey} canManage={selectedGala.createdBy === session.user.id} canMarkOthersPaid={activeCircle.role === 'organizer' || selectedGala.createdBy === session.user.id} onSign={() => { setSignatureGalaId(selectedGala.id); setIsSignatureOpen(true) }} onSetRsvp={chooseRsvp} onTogglePaid={(expenseId, memberId) => togglePaid(selectedGala.id, expenseId, memberId)} onAddExpense={() => setExpenseEditor({ galaId: selectedGala.id })} onEditExpense={(expense) => setExpenseEditor({ galaId: selectedGala.id, expense })} onDeleteExpense={(expenseId) => { const expense = selectedGala.expenses.find((item) => item.id === expenseId); if (expense) setConfirmAction({ kind: 'delete-expense', expenseId, name: expense.label }) }} onSaveRecap={(recap) => saveRecap(selectedGala.id, recap)} onEdit={() => { setEditingGalaId(selectedGala.id); setIsCreateOpen(true) }} onDelete={() => setConfirmAction({ kind: 'delete-gala', galaId: selectedGala.id, name: selectedGala.title })} onClose={() => setSelectedGalaId(null)} />
             </> : (
-              <div className="circle-note-panel"><div className="note-scribble"><Sparkles size={20} /></div><h2>Plans are better together.</h2><p>Pick a date or a gala to see who’s in, where you’re headed, and how much to ambag.</p><div className="note-illustration" aria-hidden="true"><span className="note-stamp"><PartyPopper size={22} /></span><span className="note-line note-line-one" /><span className="note-line note-line-two" /><span className="note-sun" /></div><div className="circle-note-foot"><MapPin size={14} /><span>For your {activeCircle.name.toLowerCase()}</span></div></div>
+              <section className="gala-feed" aria-labelledby="month-feed-title">
+                <div className="feed-heading-row"><div><h2 id="month-feed-title">{monthFeedTitle}</h2><p>{selectedDate ? `Plans for ${new Intl.DateTimeFormat('en-PH', { month: 'short', day: 'numeric' }).format(new Date(`${selectedDate}T12:00:00`))}` : `${visibleMonthGalas.length} upcoming ${visibleMonthGalas.length === 1 ? 'plan' : 'plans'} in ${formatMonth(month)}`}</p></div><div className="feed-heading-actions">{selectedDate && <button className="text-action" type="button" onClick={() => setSelectedDate(null)}>Show all</button>}<button className="mobile-fab" type="button" onClick={() => setIsCreateOpen(true)} aria-label="Plan a gala"><CirclePlus size={18} /><span>Plan a gala</span></button></div></div>
+                <div className="feed-filters" role="group" aria-label="Filter galas by quorum status">{([['all', 'All plans'], ['drawing', 'Drawing'], ['color', 'May Kulay Na']] as const).map(([value, label]) => <button key={value} className={`feed-filter${statusFilter === value ? ' active' : ''}`} type="button" aria-pressed={statusFilter === value} onClick={() => setStatusFilter(value)}>{label}</button>)}</div>
+                {visibleMonthGalas.length > 0 ? <div className="gala-list">{visibleMonthGalas.map((gala) => <GalaCard key={gala.id} gala={gala} members={activeCircle.members} selected={selectedGalaId === gala.id} onOpen={() => setSelectedGalaId(gala.id)} onSign={() => { setSignatureGalaId(gala.id); setIsSignatureOpen(true) }} />)}</div> : (
+                  <div className="empty-plans"><CalendarDays size={20} /><div><strong>{emptyPlansTitle}</strong><span>{emptyPlansCopy}</span></div><button type="button" className="small-create" onClick={() => setIsCreateOpen(true)}>{activeCircle.galas.length === 0 ? 'Plan first gala' : 'Plan one'}</button></div>
+                )}
+                {visibleUpcoming.length > 0 && <section className="upcoming-section" aria-labelledby="upcoming-title">
+                  <div className="feed-heading-row upcoming-heading"><div><h2 id="upcoming-title">Upcoming galas</h2><p>The next months are already looking good.</p></div><ArrowDownRight size={19} aria-hidden="true" /></div>
+                  {visibleUpcoming.map(([monthKey, galas]) => {
+                    const [year, monthNumber] = monthKey.split('-').map(Number)
+                    const upcomingMonth = new Date(year, monthNumber - 1, 1)
+                    return <div className="future-month" key={monthKey}><div className="future-month-label">{formatMonth(upcomingMonth)}</div><div className="gala-list">{galas.map((gala) => <GalaCard key={gala.id} gala={gala} members={activeCircle.members} selected={selectedGalaId === gala.id} onOpen={() => { setSelectedGalaId(gala.id); setMonth(upcomingMonth); setSelectedDate(gala.date) }} onSign={() => { setSignatureGalaId(gala.id); setIsSignatureOpen(true) }} />)}</div></div>
+                  })}
+                </section>}
+              </section>
             )}
             <div className="member-strip"><div className="member-strip-heading"><span>In the circle</span><button type="button" onClick={() => setIsCircleHubOpen(true)}>{activeCircle.members.length} {activeCircle.members.length === 1 ? 'member' : 'members'} · View all</button></div><div className="member-avatars" aria-label={activeCircle.members.map((member) => member.name).join(', ')}>{activeCircle.members.slice(0, 7).map((member) => <span className="member-avatar" key={member.id} title={member.name} style={{ backgroundColor: member.color }}><AvatarContent src={member.avatarUrl} fallback={member.initials} /></span>)}{activeCircle.members.length > 7 && <span className="member-avatar more-members">+{activeCircle.members.length - 7}</span>}</div></div>
           </aside>
         </div>
+        {visiblePastGalas.length > 0 && <section className="past-section" aria-labelledby="past-title"><div className="past-heading"><div><h2 id="past-title">Past galas</h2><p>{visiblePastGalas.length} {visiblePastGalas.length === 1 ? 'gala' : 'galas'} · grouped by month</p></div><button className="past-toggle" type="button" aria-expanded={pastExpanded} aria-controls="past-galas-list" onClick={() => setPastExpanded((expanded) => !expanded)}>{pastExpanded ? 'Hide months' : 'Browse by month'}<ChevronDown size={16} aria-hidden="true" /></button></div><div className="past-months" id="past-galas-list" hidden={!pastExpanded}>{[...pastGalasByMonth.entries()].map(([monthKey, galas]) => { const [year, monthNumber] = monthKey.split('-').map(Number); const monthName = formatMonth(new Date(year, monthNumber - 1, 1)); const isMonthExpanded = expandedPastMonths.has(monthKey); return <section className="past-month-group" key={monthKey}><button className="past-month-toggle" type="button" aria-expanded={isMonthExpanded} aria-controls={`past-galas-${monthKey}`} onClick={() => setExpandedPastMonths((current) => { const next = new Set(current); if (next.has(monthKey)) next.delete(monthKey); else next.add(monthKey); return next })}><span><strong>{monthName}</strong><small>{galas.length} {galas.length === 1 ? 'gala' : 'galas'}</small></span><ChevronDown size={16} aria-hidden="true" /></button><div className="past-month-cards" id={`past-galas-${monthKey}`} hidden={!isMonthExpanded}><div className="gala-list">{galas.map((gala) => <GalaCard key={gala.id} gala={gala} members={activeCircle.members} selected={selectedGalaId === gala.id} onOpen={() => setSelectedGalaId(gala.id)} onSign={() => setSelectedGalaId(gala.id)} isPast />)}</div></div></section> })}</div></section>}
       </main>
 
       <AnimatePresence>

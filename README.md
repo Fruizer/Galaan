@@ -26,7 +26,7 @@ Built for desktop and mobile, with Supabase-backed accounts and shared circle da
 
 - Search Philippine addresses and landmarks, use your location with permission, or place and adjust map pins.
 - Swap your starting point and destination, compare available transit options, or get a walking-only route.
-- Choose from 28 public place references around FEU, Cubao, Marikina, Fairview, Novaliches, Masinag, Binondo, Intramuros, the National Museums, Makati and BGC.
+- Choose from 31 public place references around FEU, Cubao, Marikina, Fairview, Novaliches, Holy Cross/Odelco, Masinag, Binondo, Intramuros, the National Museums, Makati and BGC.
 - Explore supported LRT-1, LRT-2 and MRT-3 connections, plus selected jeep, modern-jeep, UV, bus and reported Panorama–SM Masinag e-trike services.
 - See **solid green** mapped ride sections, **long green dashes** for approximate ride corridors, and **short terracotta dashes** for available walking connections.
 - Read ride instructions, reported signboards, walking estimates and fare information where supported by evidence.
@@ -34,7 +34,7 @@ Built for desktop and mobile, with Supabase-backed accounts and shared circle da
 
 Commute is a small, evidence-backed route network, **not complete Metro Manila navigation**. Coverage is strongest around Cubao, Marikina and Morayta/FEU, with selected connections to common gala areas. It has no live departures, traffic, service availability or guaranteed total journey time. “Modern jeep” does not necessarily mean electric.
 
-Selected northern connections cover the SM Fairview / Fairview Terraces area, Novaliches Bayan, SM Novaliches, SM North and QCity Route 4. Inner Lagro streets need a separate local connection. The Panorama / Bon River feeder is reported service; its exact gate-side curb, road trace and current fare remain unconfirmed. See [northern coverage notes](COMMUTE-NORTH-QC.md).
+Selected northern connections cover the SM Fairview / Fairview Terraces area, Novaliches Bayan, SM Novaliches, Holy Cross/Odelco, Quirino–Mindanao, SM North and QCity Route 4. Holy Cross–North EDSA offers UV, bus and a two-jeep transfer option. Odelco trips include a separate approach to public-road loading areas. Inner Lagro streets need a separate local connection. The Panorama / Bon River feeder is reported service; its exact gate-side curb, road trace and current fare remain unconfirmed. See [northern coverage notes](COMMUTE-NORTH-QC.md).
 
 Walking paths are estimates from mapped pedestrian routes. Station and loading-area references do not certify an open gate, correct platform, legal loading curb, safe crossing or step-free access. Unknown ride sections and walking connections remain explicitly incomplete. A walking-only result does not mean there is no public transport.
 

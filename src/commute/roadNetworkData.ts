@@ -1,10 +1,10 @@
-import type { Coordinate, Evidence, TransitVehicle } from './types'
+import type { Coordinate, Evidence, TransitVehicle, WalkAnchor } from './types'
 import { northEvidence, northHubs, northServices } from './northRoadData.ts'
 
 // Reviewed route evidence, not a live feed. Coordinates are public landmark/area
 // references from Geoapify/OSM, never certified boarding or unloading pins.
 export const roadCheckedOn = '2026-12-09'
-export type RoadHub = { id: string; name: string; anchors: Coordinate[]; radius: number; bounds?: [number, number, number, number]; access: string }
+export type RoadHub = { id: string; name: string; anchors: Coordinate[]; radius: number; bounds?: [number, number, number, number]; access: string; walkReference?: WalkAnchor; walkAccessHubs?: string[] }
 export type RoadDirection = { stops: string[]; signboard: string; board: string; drop: string }
 export type RoadService = {
   id: string; name: string; mode: Exclude<TransitVehicle, 'rail'>; via: string

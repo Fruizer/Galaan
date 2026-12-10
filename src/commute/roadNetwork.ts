@@ -24,6 +24,15 @@ function legsBetween(from: RoadHub, to: RoadHub): Leg[] {
   }))
 }
 
+function accessHubs(place: Place, primary: RoadHub): RoadHub[] {
+  // Explicit neighboring public access areas only, with a bounded approach.
+  // A nearby service may be useful without pretending it enters Odelco.
+  return [primary, ...(primary.walkAccessHubs ?? []).flatMap((id) => {
+    const hub = hubs.get(id)
+    return hub?.walkReference && distanceMetres(place.coordinate, hub.walkReference.coordinate) <= 1000 ? [hub] : []
+  })]
+}
+
 function rideStep(leg: Leg): JourneyStep {
   const { service, direction, from, to } = leg
   const fromTerminus = direction.stops[0] === from.id
@@ -52,7 +61,9 @@ function asJourney(legs: Leg[], from: Place, to: Place): Journey {
     const path = paths[index]
     const edgeAnchor = (end: boolean): WalkAnchor | undefined => {
       const feature = end ? path.at(-1) : path[0]
-      if (!feature || feature.geometry.type !== 'LineString') return undefined
+      // A separately sourced public road approach can support an access walk
+      // even when the ride trace is unknown. Never substitute a hub centroid.
+      if (!feature || feature.geometry.type !== 'LineString') return (end ? leg.to : leg.from).walkReference
       const coordinate = (end ? feature.geometry.coordinates.at(-1) : feature.geometry.coordinates[0]) as [number, number]
       return { coordinate, label: `${end ? leg.to.name : leg.from.name} route-area approach`, source: String(feature.properties?.source ?? 'Mapped route corridor'), areaOnly: true }
     }
@@ -77,7 +88,8 @@ function asJourney(legs: Leg[], from: Place, to: Place): Journey {
 export function roadJourneys(from: Place, to: Place): Journey[] {
   const start = matchRoadHub(from), end = matchRoadHub(to)
   if (!start || !end || start.id === end.id) return []
-  const direct = legsBetween(start, end).map((leg) => [leg])
+  const starts = accessHubs(from, start), ends = accessHubs(to, end)
+  const direct = starts.flatMap((a) => ends.flatMap((b) => legsBetween(a, b).map((leg) => [leg])))
   // At most one transfer, through a small allowlist of researched corridors.
   // No unrestricted graph search or nearby-neighbourhood detours.
   const connections: Leg[][] = []
@@ -86,21 +98,34 @@ export function roadJourneys(from: Place, to: Place): Journey[] {
     ...(pair.has('morayta') || pair.has('fairview') || pair.has('nova-bayan') ? ['cubao'] : []),
     ...(pair.has('fairview') && pair.has('binondo') ? ['morayta'] : []),
     ...(pair.has('sm-novaliches') && pair.has('cubao') ? ['qc-hall'] : []),
+    ...(pair.has('north-edsa') && (pair.has('holy-cross') || pair.has('sm-novaliches')) ? ['quirino-mindanao'] : []),
   ]
-  if (!direct.length) for (const transferId of transferIds) {
+  // Keep the specifically researched two-jeep alternative alongside the direct
+  // Holy Cross / SM Novaliches bus and UV; do not enable arbitrary detours.
+  const northJeepAlternative = pair.has('north-edsa') && (pair.has('holy-cross') || pair.has('sm-novaliches'))
+  if (!direct.length || northJeepAlternative) for (const transferId of transferIds) {
     if (pair.has(transferId)) continue
     const interchange = hubs.get(transferId)!
     const directDistance = distanceMetres(start.anchors[0], end.anchors[0])
     const viaDistance = distanceMetres(start.anchors[0], interchange.anchors[0]) + distanceMetres(interchange.anchors[0], end.anchors[0])
     if (viaDistance <= directDistance * 1.6) {
-      for (const inbound of legsBetween(start, interchange)) for (const outbound of legsBetween(interchange, end)) {
+      for (const inbound of starts.flatMap((hub) => legsBetween(hub, interchange))) for (const outbound of ends.flatMap((hub) => legsBetween(interchange, hub))) {
         if (inbound.service.id !== outbound.service.id) connections.push([inbound, outbound])
       }
     }
   }
   // Prefer one variant per combination of modes before showing more variants.
   // Keep the full evidence internally while limiting the visible option count.
-  const candidates = [...direct, ...connections]
+  const accessDistance = (legs: Leg[]) => distanceMetres(from.coordinate, legs[0].from.walkReference?.coordinate ?? legs[0].from.anchors[0]) + distanceMetres(to.coordinate, legs.at(-1)!.to.walkReference?.coordinate ?? legs.at(-1)!.to.anchors[0])
+  const serviceVariants = new Set<string>()
+  const straight = distanceMetres(from.coordinate, to.coordinate)
+  const candidates = [...direct, ...connections].filter((legs) => straight >= 1500 || accessDistance(legs) < straight).sort((a, b) => a.length - b.length || accessDistance(a) - accessDistance(b)).filter((legs) => {
+    // One choice per actual service sequence, using the nearer public approach.
+    // This is an access-distance preference, not a fastest-trip claim.
+    const key = legs.map((leg) => `${leg.service.id}:${leg.direction.stops.join('>')}`).join('+')
+    if (serviceVariants.has(key)) return false
+    serviceVariants.add(key); return true
+  })
   const seen = new Set<string>(), primary: Leg[][] = [], variants: Leg[][] = []
   const distinctConnections = new Set<string>()
   for (const legs of candidates) {

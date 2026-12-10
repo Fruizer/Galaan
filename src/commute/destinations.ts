@@ -5,6 +5,9 @@ import type { Place } from './types'
 // Panorama–Bon River is OSM node 33120421, checked separately from city results.
 // Selecting one fills To only; it does not claim transit is checked to its door.
 export const galaPlaces: (Place & { area: string })[] = [
+  { id: 'spot-odelco', area: 'Quezon City', name: 'Odelco / Holy Cross', address: 'Public Odelco school area, San Bartolome · walk to Quirino Highway for transit', coordinate: [121.0320333, 14.7103221], kind: 'reference' },
+  { id: 'spot-holy-cross-quirino', area: 'Quezon City', name: 'Holy Cross / Nova Square approach', address: 'Quirino Highway, QC · public-road reference, not a loading bay', coordinate: [121.0352175, 14.7012217], kind: 'reference' },
+  { id: 'spot-quirino-mindanao', area: 'Quezon City', name: 'Quirino–Mindanao interchange', address: 'QC · separate jeep queues; confirm the permitted transfer crossing', coordinate: [121.0277657, 14.6904101], kind: 'reference' },
   { id: 'spot-sm-fairview', area: 'Quezon City', name: 'SM City Fairview', address: 'Quirino Highway, QC · confirm the service-specific terminal', coordinate: [121.057532, 14.733944], kind: 'reference' },
   { id: 'spot-fairview-terraces', area: 'Quezon City', name: 'Fairview Terraces', address: 'QC · separate from the SM Fairview terminal; not Lagro Dulo', coordinate: [121.0593753, 14.7354649], kind: 'reference' },
   { id: 'spot-sm-novaliches', area: 'Quezon City', name: 'SM City Novaliches', address: 'Quirino Highway, QC · a different mall from SM Fairview', coordinate: [121.0373388, 14.7080181], kind: 'reference' },

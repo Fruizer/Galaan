@@ -2,7 +2,7 @@
 
 Commute is integrated into the **local Galaan app** as a separate Calendar / Commute section. A standalone beta entry also remains available. No Supabase schema, GitHub setting, commit, push or deployment is part of this work.
 
-**10 December expansion:** [Northern QC and Panorama coverage](COMMUTE-NORTH-QC.md) adds seven service groups / fourteen explicit directional patterns, bringing road coverage to 21 service groups / 40 patterns. The chooser now contains 28 public place references across ten areas. Fairview, Nova Bayan, SM Novaliches, SM North and the reported Panorama–SM Masinag e-trike have distinct bounded areas. Direct options appear before options with more rides; new rail gateways and unknown ride paths are described in the linked notes. Earlier sections below record the preceding rollout and its limits.
+**10 December expansion, including Holy Cross/Odelco follow-up:** [Northern QC and Panorama coverage](COMMUTE-NORTH-QC.md) records 25 road service groups / 48 explicit directional patterns and 31 public place references across ten areas. Fairview, Nova Bayan, SM Novaliches, Holy Cross/Odelco, Quirino–Mindanao, SM North and the reported Panorama–SM Masinag e-trike have distinct bounded areas. Holy Cross–North EDSA includes UV, bus and an explicit two-jeep alternative. A separately sourced public Quirino road reference supports Odelco walking access even while ride geometry is missing. Direct options precede options with more rides. Earlier sections below record the preceding rollout and its limits.
 
 ## Use inside Galaan
 

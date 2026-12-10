@@ -2,6 +2,27 @@
 
 Research reviewed 10 December 2026. Local beta only; no production deployment. Older services retain their 9 December evidence date.
 
+## Holy Cross / Odelco follow-up
+
+The original matcher covered a small SM Novaliches area, not the neighboring Odelco streets. The peer's example therefore returned only walking despite nearby transit. Holy Cross/Odelco now has its own bounded neighborhood area anchored by public Odelco Elementary School, Pablo dela Cruz Street and the public Quirino approach near Nova Square. It does not replace the SM Novaliches area, move the user's pin or imply subdivision-door pickup. No peer/home coordinate is saved in the shipped data or regression fixtures.
+
+Four additional service groups bring the current total to **25 groups / 48 directional patterns**. Three new public place choices bring the chooser to **31 references**:
+
+| Added service | Evidence | User-facing limit |
+| --- | --- | --- |
+| Holy Cross ↔ North EDSA UV | [Holy Cross → North EDSA bus/UV, Aug 2025](https://www.reddit.com/r/HowToGetTherePH/comments/1mx5116/), [Quirino Highway UV, Jun 2024](https://www.reddit.com/r/HowToGetTherePH/comments/1dr6e3p/), [SM North → Holy Cross UV, Oct 2022](https://www.reddit.com/r/HowToGetTherePH/comments/y9ugwe/) and a peer's present service report | Reports span different years; exact current queue, intermediate-stop acceptance, branch and fare need confirmation. Bayan-only and intermediate-drop queues can differ. |
+| Fairview / Nova Stop ↔ SM Novaliches ↔ Holy Cross ↔ North EDSA bus | [September 2026 report](https://www.reddit.com/r/FEU_NRMF/comments/1wrgynw/ndh_duty/), [December 2026 reverse bus report](https://www.reddit.com/r/HowToGetTherePH/comments/1ydb46x/taguigmakatimandaluyong_to_sm_novaliches/) | Specifically via Novaliches; do not substitute a Commonwealth-only Fairview service. No timetable, exact bay or fare imported. |
+| Novaliches–Balintawak jeep, selected section only | [Published Quirino corridor listing near Holy Cross](https://moovitapp.com/index/en/public_transit-Holy_Cross_Memorial_Park-Manila-site_9888685-1022), September and December reports above | Matches Nova Bayan, SM Novaliches, Holy Cross and Quirino–Mindanao only. It continues toward Balintawak; it is not a direct SM North jeep. |
+| Quirino–Mindanao ↔ North EDSA jeep | [Published outbound endpoint listing](https://moovitapp.com/index/en/public_transit-line-JEEP-Manila-1022-9969-7638436-0), December reverse-transfer report above | A separate jeep / queue from the Balintawak service. Confirm that the reverse trip reaches Quirino; some Tandang Sora variants turn earlier. |
+
+The specifically supported **two-jeep alternative via Quirino–Mindanao** remains available alongside the direct UV/bus for Holy Cross or SM Novaliches ↔ North EDSA, while existing ride / geographic bounds stay in force. The walk between transfer queues remains unverified; no shared curb is invented. North EDSA rail compositions also support onward FEU and Makati trips within the existing three-ride cap.
+
+Public data checked locally on 10 December: Odelco school reference `[121.0320333, 14.7103221]` from Geoapify/OSM; [public Quirino Highway node 502956581](https://www.openstreetmap.org/node/502956581) near Nova Square; [Quirino–Mindanao junction node 1337860943](https://www.openstreetmap.org/node/1337860943). The Holy Cross text geocode incorrectly resolved to a distant Quirino segment and was rejected. No commercial route shapes were copied.
+
+The Holy Cross hub carries a separately sourced public-road walking reference. Missing ride shapes still stay undrawn. Only the adjacent access/egress walk can be requested from Geoapify; unavailable opposite ride endpoints do not become straight-line bridges. This is an estimated approach to a road area, not a certified bay, open gate or step-free sidewalk. Peer-pin reproduction was run locally without sending that coordinate to a provider; committed tests use public landmark references.
+
+Odelco also has an explicit walking-access link to the neighboring SM Novaliches area, limited to pins within 1 km straight-line distance of its [public Quirino approach, OSM node 8631620856](https://www.openstreetmap.org/node/8631620856). This does not enlarge either matching area. If the same service is reachable through both areas, the planner keeps one option using the nearer public reference and names that actual boarding/alighting area. Original A/B pins stay unchanged; pedestrian routing still checks the actual walk separately. This preference minimizes geographic access distance, not total trip time. Short trips under 1.5 km reject candidates whose combined access distance is already as long as the direct trip, preventing walk-out-and-ride-back suggestions. Unknown transfer endpoints remain unmapped.
+
 ## Enabled service candidates
 
 | Service | Supported areas / direction | Evidence and limits |

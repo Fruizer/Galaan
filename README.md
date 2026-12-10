@@ -1,54 +1,135 @@
 # Galaan
 
-**Make the gala happen.** Galaan is a shared hangout planner for barkadas. It brings plans, RSVPs, and ambagan into one place, so the group chat can stay the group chat.
+**Make time for your people.**
 
-> A responsive frontend MVP with realistic sample data. Circle, RSVP, signature, and expense changes are stored in this browser only; accounts, a shared backend, and cross-device real-time sync are not connected yet.
+Galaan helps barkadas turn “G, maybe” into an actual gala. Plan together, sign your RSVP, track the ambagan, and check how to get there—all in one place.
 
-## What you can do
+Built for desktop and mobile, with Supabase-backed accounts and shared circle data. **Commute is in beta:** route coverage is selective, and some boarding points, walking approaches and fares still need confirmation.
 
-- Switch between **College Tropa**, **Cousins**, and **SHS Barkada**, each with its own sample calendar and plans.
-- Browse a monthly calendar and a chronological list of this month's and upcoming galas.
-- See plans move from **Drawing** to **May Kulay Na** when the RSVP quorum is reached.
-- Choose Going, Maybe, or Can’t Go; Going uses a finger- or mouse-drawn **pirma**.
-- View event details, meet-up and start times, venue links, and notes.
-- Add, edit, and remove shared expenses, then mark attendees as paid or unpaid.
-- Create a gala with a date, vibe, venue, quorum, and starting expenses.
-- Edit or remove a gala, leave a circle, and update your demo profile.
-- Browse past-gala recaps, save a note, and attach shared album links.
-- View circle members and copy a demo invite link; filter plans by quorum status.
-- Reset the sample circles and local changes from your profile.
-- Switch between warm light and dark appearance in your profile.
+## Features
+
+### Plan with your circle
+
+- Sign up or sign in with email and password, then choose a display name and profile picture.
+- Create multiple circles or join through a private invite link or circle code.
+- Browse a monthly calendar, this month’s upcoming plans, later galas and a separate past-gala archive.
+- Let any circle member create a gala; the creator can edit or delete their plan.
+- Set a vibe, date, meet-up time, start time, venue, minimum headcount and notes.
+- RSVP **Going**, **Maybe** or **Can’t go**. Going includes a finger- or mouse-drawn **pirma**.
+- Watch a plan move from **Drawing** to **May Kulay Na** when enough people commit.
+- Track shared expenses and paid/unpaid contributions; add recap notes and album links after a gala.
+- Open venue links, export a calendar event, and hand a gala’s destination to Commute.
+- Sync shared circle changes through Supabase Realtime.
+- Use light or dark mode, update your profile, and replay the guided tour.
+
+### Find your way · Commute beta
+
+- Search Philippine addresses and landmarks, use your location with permission, or place and adjust map pins.
+- Swap your starting point and destination, compare available transit options, or get a walking-only route.
+- Choose from 21 gala destination references around FEU, Cubao, Marikina, Binondo, Intramuros, the National Museums, Makati and BGC.
+- Explore supported LRT-1, LRT-2 and MRT-3 connections, plus selected jeep, modern-jeep, UV and bus services.
+- See **solid green** mapped ride sections, **long green dashes** for approximate ride corridors, and **short terracotta dashes** for available walking connections.
+- Read ride instructions, reported signboards, walking estimates and fare information where supported by evidence.
+- Open Commute without signing in. Your starting location is not shared with a circle.
+
+Commute is a small, evidence-backed route network, **not complete Metro Manila navigation**. Coverage is strongest around Cubao, Marikina and Morayta/FEU, with selected connections to common gala areas. It has no live departures, traffic, service availability or guaranteed total journey time. “Modern jeep” does not necessarily mean electric.
+
+Walking paths are estimates from mapped pedestrian routes. Station and loading-area references do not certify an open gate, correct platform, legal loading curb, safe crossing or step-free access. Unknown ride sections and walking connections remain explicitly incomplete. A walking-only result does not mean there is no public transport.
+
+See [Commute setup and coverage](COMMUTE-BETA.md) and [FEU route verification notes](COMMUTE-FEU-VERIFICATION.md) for the current evidence and limits.
 
 ## Run locally
 
-**Requirements:** Node.js and npm.
+**Requirements:** Node.js 22.18+ or a newer LTS release, npm, a Supabase project, and a Geoapify API key for Commute.
 
 ```bash
 git clone https://github.com/Fruizer/Galaan.git
 cd Galaan
-npm install
+npm ci
+```
+
+Copy `.env.example` to `.env.local` and fill in your project’s values:
+
+```dotenv
+VITE_SUPABASE_URL=https://your-project-ref.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=your-supabase-publishable-key
+VITE_GEOAPIFY_API_KEY=your-geoapify-key
+```
+
+Use the Supabase **publishable** key in the frontend, never a service-role or secret key. `VITE_*` variables are included in the browser build; the Geoapify key should be restricted to the intended website origins/referrers. Keep real values in the ignored `.env.local`, not in source control.
+
+### Supabase setup
+
+1. Apply the SQL files in [`supabase/migrations`](supabase/migrations) in filename order. For an existing project, apply only migrations that are still pending. These configure the schema, access policies, profile/avatar storage, onboarding, circle codes, shared updates and event time zones.
+2. Enable email/password authentication. The current sign-up flow expects an immediate session with **Confirm email disabled**; this means email ownership is not verified. Supporting confirmation emails requires adapting that flow.
+3. Configure the site URL and allowed redirect URLs for your local and hosted app in Supabase Authentication.
+4. Confirm the migrations’ Realtime publication changes are present so shared updates reach other members.
+
+The calendar and circle features require Supabase configuration. Commute can be explored independently with a Geoapify key.
+
+Start the app:
+
+```bash
 npm run dev
 ```
 
-Open the local URL printed by Vite, usually `http://localhost:5173/`.
+Open the URL printed by Vite, usually `http://localhost:5173/`. Open the **Commute** tab or visit `/#commute`. Restart Vite after changing environment variables.
+
+For isolated Commute testing:
+
+```bash
+npm run dev:commute
+```
+
+Open `http://127.0.0.1:5174/commute-beta.html`. The “Private beta” label describes its development stage; it is not an access-control mechanism.
 
 ## Scripts
 
-| Command | Description |
+| Command | Purpose |
 | --- | --- |
-| `npm run dev` | Start the local development server |
-| `npm run lint` | Check the code with Oxlint |
-| `npm run build` | Type-check and create a production build |
-| `npm run preview` | Preview the production build locally |
+| `npm run dev` | Start the main app locally |
+| `npm run dev:commute` | Start the isolated beta server on port 5174 |
+| `npm run test:commute` | Run commute matching, geometry, walking and integration regression tests |
+| `npm run lint` | Check source with Oxlint |
+| `npm run build` | Type-check and build the main app, including lazy-loaded Commute, into `dist/` |
+| `npm run build:commute` | Type-check and build the standalone Commute entry into `dist-commute-beta/` |
+| `npm run preview` | Preview a production build locally |
 
-## Built with
+## Deploy with Cloudflare Pages
 
-React, TypeScript, Vite, Tailwind CSS v4, Framer Motion, and Lucide icons.
+The main app is a static Vite build. Use these Pages settings:
 
-## Project status
+| Setting | Value |
+| --- | --- |
+| Build command | `npm run build` |
+| Build output directory | `dist` |
+| Root directory | Repository root |
 
-Galaan is currently a frontend prototype. It uses local browser storage to make interactions feel persistent on one device. Authentication, database-backed circle isolation, invite links, and live syncing will require a backend before multiple people can use it together.
+Set all three environment variables from `.env.example` in Cloudflare for each environment you use. They must be present **when the build runs**; save the values and rebuild/redeploy after changing them. Keep the existing Supabase values when adding Geoapify.
 
-## About
+The normal build includes Calendar and Commute; use `npm run build:commute` only when deliberately deploying the separate standalone beta. It is not the main app build.
 
-Galaan helps barkadas turn tentative plans into confirmed hangouts—with shared calendars, playful pirma RSVPs, and simple ambagan tracking.
+A push to the configured production branch can automatically update the live site. Use another branch and a preview deployment when you want to test without replacing production. See Cloudflare’s [build configuration](https://developers.cloudflare.com/pages/configuration/build-configuration/) and [Git integration](https://developers.cloudflare.com/pages/configuration/git-integration/) documentation.
+
+## Data and privacy
+
+- Accounts, profiles, circles, galas, RSVPs, signatures, expenses and recaps use Supabase with database access policies. Avatar files use private Supabase Storage.
+- Commute searches and requested walking coordinates go to Geoapify. Map views request OpenFreeMap tiles based on OpenStreetMap data.
+- Commute does not save or share origin/destination searches with circles. Its search and walking caches stay in memory; beta feedback stays on the current device until manually exported.
+- Walking requests use the existing Geoapify allowance, including separate access and transfer segments for the selected transit option.
+- Map attribution must remain visible. OpenStreetMap data is © OpenStreetMap contributors under [ODbL](https://www.openstreetmap.org/copyright); other route evidence is linked in the Commute documentation.
+
+## Project structure
+
+```text
+src/
+  components/       Calendar, circles, forms, profiles and shared UI
+  commute/          Map, place search, supported route data and journey matching
+  lib/              Supabase client and shared data operations
+  utils/            Calendar and event-export helpers
+supabase/migrations/ Database and storage setup
+public/              Brand assets and static files
+tests/               Commute regression checks
+```
+
+Built with React, TypeScript, Vite, Tailwind CSS, Framer Motion, Lucide, Supabase and MapLibre GL. Commute uses Geoapify for place search and walking routes, and OpenFreeMap for street tiles.

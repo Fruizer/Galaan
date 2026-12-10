@@ -6,9 +6,10 @@ interface SignInScreenProps {
   error: string
   invitePending: boolean
   onEmailAuth: (email: string, password: string, createAccount: boolean) => void
+  onOpenCommute?: () => void
 }
 
-export function SignInScreen({ loading, error, invitePending, onEmailAuth }: SignInScreenProps) {
+export function SignInScreen({ loading, error, invitePending, onEmailAuth, onOpenCommute }: SignInScreenProps) {
   const [createAccount, setCreateAccount] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -43,6 +44,7 @@ export function SignInScreen({ loading, error, invitePending, onEmailAuth }: Sig
       <button className="auth-mode-toggle" type="button" disabled={loading} onClick={() => { setCreateAccount((current) => !current); setFormError('') }}>
         {createAccount ? 'Already have an account? Sign in' : 'New to Galaan? Create an account'}
       </button>
+      {onOpenCommute && <button className="auth-mode-toggle auth-commute-link" type="button" onClick={onOpenCommute}>Just need directions? Explore Commute beta</button>}
       <small>Your circles are private to their members.</small>
     </section>
   </main>

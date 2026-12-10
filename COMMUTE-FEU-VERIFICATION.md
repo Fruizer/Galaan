@@ -1,0 +1,48 @@
+# FEU → Manila gala destinations: remote verification
+
+Checked 9 December 2026. Local research and beta changes only; no route was physically ridden and no operator was contacted. “Supported” below means the specified claim has cited evidence, not that the entire trip is verified. FEU Tech (P. Paredes) and FEU Manila (Nicanor Reyes) have different gates; both require a walk to the appropriate public loading area.
+
+## What is ready to use, and what remains uncertain
+
+| Destination | Supported boarding / signboard guidance | Get off / final approach | Fare confidence |
+|---|---|---|---|
+| Lucky Chinatown / north Binondo | Morayta-area **Divisoria** jeep, service named Divisoria–Gastambide via Morayta. Reports place a queue near Greenwich at España/Nicanor Reyes; an older FEU report refers to PRC/Morayta. Ask for today's permitted loading curb. | Ask whether the specific jeep can unload near **Recto–Reina Regente**; walk toward Lucky Chinatown. This is a drop-off-area reference, not a pinned authorized stop. | Current national minimum reference found; no current operator-authenticated FEU–Reina Regente stop-pair matrix or receipt found. |
+| Binondo Church / Ongpin | Same Divisoria service as above. Do not say it stops at the church. | Either walk south from the Recto/Reina Regente approach, or investigate the separately reported **Baclaran-bound** connection near Soler/168, asking for Binondo Church. That extra ride has not been added automatically. | Each ride charges separately. Exact one/two-ride total unknown. |
+| Intramuros: Cathedral / Fort Santiago | Stronger existing beta fallback: walk to **LRT-1 Doroteo Jose**, take a **Dr. Santos-bound** train to **Central** (2 stops, via Carriedo), then walk. A different candidate is a **Pier 15 / South** jeep from the Carriedo/Sta. Cruz area; recent travel guidance supports the signboard and Plaza Roma destination, but not a fresh exact loading pin. | Central is outside the walls; follow a public pedestrian approach and check the actual Intramuros gate. For the Pier option, confirm Plaza Roma/Cathedral unloading; Fort Santiago still has a final walk. Do not substitute a Taft/City Hall ride as a direct Cathedral drop-off. | Official LRT-1 matrices: D. Jose–Central **₱18 beep / ₱20 single**. For a Carriedo transfer candidate, D. Jose–Carriedo is **₱17 / ₱20**, plus an unverified jeep fare. Card purchase excluded. |
+| National Museum of Fine Arts | Existing beta currently picks LRT-1 D. Jose → **UN Avenue**, southbound, for this public venue pin; Central is another approach to assess. For a road alternative, reports support **Taft**, **Kalaw**, or a **PITX** bus from the southbound España/Morayta approach; ask explicitly whether it passes Finance/PNU. Exact legal loading curb is not confirmed. | Request **Finance Road / PNU / Taft–Ayala Boulevard**, then walk around to the **Padre Burgos** visitor approach. The official museum page describes its west entrance on Padre Burgos. A Taft-side drop-off is not the visitor door. | Current beta rail segment D. Jose–UN **₱20 / ₱20**; a Central alternative is **₱18 / ₱20**. Jeep/bus stop-pair fare unverified. |
+| National Museum of Anthropology | LRT-1 D. Jose → **UN Avenue** (3 stops) is the current nearest-station candidate. Central plus a longer walk is an alternative to assess, not a guaranteed improvement. Road reports distinguish **Finance Road** from the Natural History drop-off. | Check the public approach from Finance Road and current museum signs. Museum architectural descriptions and street references do not certify today's open gate. | D. Jose–UN **₱20 beep / ₱20 single**. Road fare unverified. |
+| National Museum of Natural History | LRT-1 D. Jose → **UN Avenue**, southbound; or the reported Taft/Kalaw road corridor. | For road travel, ask for **Kalaw / UN**, not a generic “National Museum.” Check the open visitor entrance; the complex has three separate buildings. | D. Jose–UN **₱20 / ₱20**. Road fare unverified. |
+
+The beta can choose a different rail approach for different starting pins. Prices above apply only when the actual ride is D. Jose to the named station, not to an LRT-2 + LRT-1 journey or a full FEU door-to-door trip.
+
+## Fare evidence
+
+The [LRMC operator fare page](https://lrmc.ph/our-business-featured/fare-matrix/) currently links two matrices headed Single Journey and Stored Value, effective 2 April 2025. Both directions of the D. Jose–Carriedo, D. Jose–Central and D. Jose–UN cells were visually inspected. Only those cells were added to the local multi-line matcher; do not derive every pair from a calculator or apply LRT-2/MRT-3 discounts to LRT-1.
+
+[PTV's 28 September 2026 report](https://ptvnews.ph/ltfrb-releases-new-matrices-for-puv-fare-hikes-effective-sept-28/) reports the implemented LTFRB traditional-jeep first-4-km minimum as **₱14 regular / ₱11.25 eligible discounted**, with higher distance bands after 4 km. This is a general tariff reference, not proof of this jeep's authorized distance band, current vehicle class, or collected fare. The direct LTFRB fare portal could not be retrieved in this research pass. Do not label these FEU road trips “₱14 exact” or calculate the charge from straight-line distance.
+
+## Evidence register
+
+- [FEU → Binondo report](https://www.reddit.com/r/HowToGetTherePH/comments/1da7f7m/commute_from_feu_to_binondo/), June 2024: Morayta/PRC Divisoria service and a separate Baclaran connection. Older; no current curb photo.
+- [UST/Morayta → Ongpin report](https://www.reddit.com/r/HowToGetTherePH/comments/1jqlg1t/from_ust_to_binondo/), April 2025: Greenwich-area queue, Divisoria–Gastambide signboard, Soler/168 onward connection. Reported landmarks, not operator confirmation.
+- [Binondo → UST return report](https://www.reddit.com/r/HowToGetTherePH/comments/1vnw4kn/from_quintin_paredes_st_binondo_to_ust/), August 2026: Recto/Reina Regente to Morayta. Supports the return corridor, not an exact lane or bay.
+- OSM directional route relations [11613216](https://www.openstreetmap.org/relation/11613216) / [11291809](https://www.openstreetmap.org/relation/11291809): mapped Gastambide–Divisoria corridor only; mapping does not establish a legal loading curb.
+- [Intramuros transport guide](https://www.traveling-up.com/transport-guide-intramuros-manila/), May 2026: Carriedo-area Pier 15 service toward Plaza Roma/Cathedral and a Central walking approach; embeds an Intramuros Administration video that could not be inspected here. That embed is not treated as directly verified primary evidence.
+- [FEU Tech → Intramuros report](https://www.reddit.com/r/HowToGetTherePH/comments/vrt27y/how_to_commute_to_intramuros_from_recto/), July 2022: distinguishes Pier/Cathedral from City Hall/Round Table services. Historical corroboration only; its old closure comments are not carried forward.
+- [Morayta → Natural History report](https://www.reddit.com/r/HowToGetTherePH/comments/1jnynj5/from_morayta_to_national_museum_of_natural_history/), April 2025: southbound KFC/overpass-side landmark, Taft or PITX signboards. Exact curb and gate not established.
+- [Museum-specific unloading discussion](https://www.reddit.com/r/HowToGetTherePH/comments/1py0pmk/from_novaliches_to_natl_museum_then_natl_museum/), December 2025: Finance/PNU versus Kalaw, and the separate Fine Arts visitor approach. No fare adopted.
+- Official museum pages: [Fine Arts](https://www.nationalmuseum.gov.ph/our-museums/national-museum-of-fine-arts/), [Anthropology](https://www.nationalmuseum.gov.ph/our-museums/national-museum-of-anthropology/), [Natural History](https://www.nationalmuseum.gov.ph/our-museums/national-museum-of-natural-history/). These establish building/architectural approaches, not live gate availability.
+
+## Walking-line limits
+
+For the selected transit option, the app requests separate Geoapify pedestrian paths for access, transfers and the last walk. Short terracotta dashes are walking; solid green is mapped transit; longer green dashes remain an approximate jeep corridor. A walking line does not certify a boarding stop or legal street crossing.
+
+Rail access uses OSM entrance nodes where present (21 stations), otherwise an explicitly area-only mapped public pedestrian approach within 180 m of the station reference (30 stations). No request targets a train-stop node. These references do not establish the correct platform, open gate, step-free access or operating hours. Road access uses only available directional route-section endpoints as area approaches; unknown UV queues and unmapped ride endpoints stay undrawn. No access line is inferred across an unknown ride.
+
+The provider may snap an endpoint to a path; snaps over 90 m and extreme detours are rejected. Short unconnected gaps are retained. Walking distance/time is shown per walk, never as a complete transit trip duration. API failure keeps the transit option and reports missing walking connections.
+
+## What would close the remaining gaps
+
+For each exact direction and destination: a dated readable vehicle signboard, an identifiable permitted loading/unloading location, a current authenticated posted fare matrix covering the stop pair, and confirmation of the currently usable entrance/crossing. None was fabricated from an area centroid, a generic map marker, an aggregator fare estimate or a walking-service result. No one has been messaged on the user's behalf.
+
+Station access correction: entrance nodes are assigned to only one nearest station-reference group, not copied across an interchange. Every access reference is explicitly area-only because station/platform membership and current public access are not operator-certified. Mobile map fitting reserves caption and attribution space.

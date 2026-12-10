@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
-import { ArrowUpRight, CalendarPlus, Check, Clock3, Download, ExternalLink, Link2, MapPin, PenLine, Plus, Trash2, UsersRound, X } from 'lucide-react'
+import { ArrowUpRight, CalendarPlus, Check, Clock3, Download, ExternalLink, Link2, MapPin, Navigation, PenLine, Plus, Trash2, UsersRound, X } from 'lucide-react'
 import type { Expense, Gala, GalaRecap, Member, RSVPStatus } from '../types'
 import { formatStartTime, makeGoogleCalendarUrl, makeIcsFile } from '../utils/calendar'
 import { AvatarContent } from './AvatarContent'
@@ -21,6 +21,7 @@ interface GalaDetailsProps {
   onEdit: () => void
   onDelete: () => void
   onClose: () => void
+  onCommute?: () => void
 }
 
 function formatLongDate(date: string) {
@@ -40,7 +41,7 @@ function safeExternalUrl(value: string) {
   }
 }
 
-export function GalaDetails({ gala, members, isPast, canManage, canMarkOthersPaid, onSign, onSetRsvp, onTogglePaid, onAddExpense, onEditExpense, onDeleteExpense, onSaveRecap, onEdit, onDelete, onClose }: GalaDetailsProps) {
+export function GalaDetails({ gala, members, isPast, canManage, canMarkOthersPaid, onSign, onSetRsvp, onTogglePaid, onAddExpense, onEditExpense, onDeleteExpense, onSaveRecap, onEdit, onDelete, onClose, onCommute }: GalaDetailsProps) {
   const reduceMotion = useReducedMotion()
   const [recapNote, setRecapNote] = useState(gala.recap?.note ?? '')
   const [albumLabel, setAlbumLabel] = useState('')
@@ -124,6 +125,7 @@ export function GalaDetails({ gala, members, isPast, canManage, canMarkOthersPai
       <h3>The plan</h3>
       <div className="plan-detail-row"><Clock3 size={16} /><div><strong>{gala.callTime} meet-up time</strong><span>Start time: {formatStartTime(gala)}</span></div></div>
       <div className="plan-detail-row"><MapPin size={16} /><div><strong>{gala.venue}</strong><span>{gala.address}</span><span className="map-links"><a href={googleMapsUrl} target="_blank" rel="noreferrer">Google Maps <ExternalLink size={11} /></a><a href={wazeUrl} target="_blank" rel="noreferrer">Waze <ExternalLink size={11} /></a></span></div></div>
+      {onCommute && Boolean(gala.venue.trim() || gala.address.trim()) && <button type="button" className="gala-commute-action" onClick={onCommute}><Navigation size={17} /><span><strong>How to get there</strong><small>Explore commute options · beta</small></span><ArrowUpRight size={16} /></button>}
       {gala.notes && <p className="gala-notes">“{gala.notes}”</p>}
     </div>
     {!isPast && <div className="calendar-export" aria-label="Add this gala to your calendar">

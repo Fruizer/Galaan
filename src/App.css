@@ -10,6 +10,26 @@
 .brand-mark span:nth-child(3) { height: 18px; background: #68806a; }
 .brand-mark::after { content: ''; position: absolute; left: 0; right: -1px; bottom: -3px; height: 3px; border-radius: 99px; background: #39353a; }
 .topbar-context { display: flex; align-items: center; gap: 12px; }
+.app-sections { position: sticky; top: 76px; z-index: 29; display: flex; align-items: stretch; gap: 24px; min-height: 46px; padding: 0 max(30px, calc((100vw - 1370px) / 2)); border-bottom: 1px solid var(--line-subtle); background: var(--paper); flex: none; }
+.app-sections a { display: inline-flex; align-items: center; gap: 7px; min-height: 46px; padding: 0 2px; border-bottom: 2px solid transparent; color: var(--text-muted); text-decoration: none; font-size: 12px; font-weight: 650; }
+.app-sections a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--tomato); }
+.app-beta-label { margin-left: 1px; padding: 3px 6px; border-radius: 5px; background: var(--surface-soft); color: var(--text-muted); font-size: 9px; line-height: 1.2; }
+.app-shell.app-with-commute { display: flex; flex-direction: column; height: 100dvh; min-height: 440px; padding-bottom: 0; overflow: hidden; }
+.app-with-commute > .topbar { flex: none; }
+.topbar.topbar-guest { display: flex; align-items: center; justify-content: space-between; min-height: 66px; }
+.commute-loading { display: grid; align-content: center; justify-content: center; flex: 1; padding: 28px; color: var(--ink); background: var(--page-bg); }
+.commute-loading h1 { font: 500 28px/1.2 Georgia, serif; margin: 0 0 10px; }
+.commute-loading p { color: var(--text-muted); font-size: 13px; }
+.gala-commute-action { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; color: var(--leaf); background: var(--surface-raised); cursor: pointer; text-align: left; }
+.gala-commute-action > svg { flex: none; }
+.gala-commute-action > svg:last-child { margin-left: auto; }
+.gala-commute-action span { display: grid; gap: 4px; }
+.gala-commute-action strong { color: var(--ink); font-size: 12px; }
+.gala-commute-action small { color: var(--text-muted); font-size: 10px; }
+.auth-commute-link { min-height: 44px; line-height: 1.5; }
+body:has(.app-with-commute), #root:has(.app-with-commute) { min-height: 100dvh; }
+@media (hover: hover) and (pointer: fine) { .app-sections a:hover { color: var(--ink); } .gala-commute-action:hover { border-color: var(--leaf); background: var(--surface-soft); } }
+@media (max-width: 720px) { .app-sections { top: 0; padding-inline: 16px; gap: 20px; min-height: 44px; } .app-sections a { min-height: 44px; } .topbar-guest .secondary-action { min-height: 38px; } }
 .circle-switcher { position: relative; z-index: 20; }
 .circle-switcher-trigger { height: 40px; border: 1px solid #e4dccf; background: #fffdf7; border-radius: 99px; display: flex; gap: 9px; align-items: center; padding: 0 13px; font-size: 12px; font-weight: 700; cursor: pointer; transition: background-color 160ms var(--ease-out), transform 160ms var(--ease-out), border-color 160ms ease; }
 .circle-switcher-trigger:hover { background: #fff; border-color: #cfc5b5; }

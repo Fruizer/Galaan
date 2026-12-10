@@ -10,6 +10,7 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+dist-commute-beta
 *.local
 
 # Local design tooling and generated video workspaces

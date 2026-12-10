@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { ArrowDownRight, CalendarDays, ChevronDown, Plus, UserRound, UsersRound } from 'lucide-react'
 import { CircleHubDialog } from './components/CircleHubDialog'
@@ -21,7 +21,13 @@ import { createCircle, createCircleInvite, createJoinCode, redeemJoinCode, delet
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import type { Circle, Expense, Gala, GalaRecap, NewGalaInput, RSVPStatus } from './types'
 import type { Session } from '@supabase/supabase-js'
+import { AppNavigation } from './components/AppNavigation'
+import { CommuteErrorBoundary } from './components/CommuteErrorBoundary'
+import { destinationFromGala, sectionFromHash } from './commute/integration.ts'
+import type { AppSection, GalaDestination } from './commute/integration.ts'
 import './App.css'
+
+const CommuteBeta = lazy(() => import('./commute/CommuteBeta').then((module) => ({ default: module.CommuteBeta })))
 
 const PROFILE_STORAGE_KEY = 'galaan-profile-v1'
 const THEME_STORAGE_KEY = 'galaan-theme-v1'
@@ -92,6 +98,14 @@ function isUnlocked(gala: Gala) {
 }
 
 function App() {
+  const [section, setSection] = useState<AppSection>(() => sectionFromHash(window.location.hash))
+  const [commuteDestination, setCommuteDestination] = useState<(GalaDestination & { ownerId: string }) | null>(null)
+  useEffect(() => {
+    const syncSection = () => setSection(sectionFromHash(window.location.hash))
+    window.addEventListener('hashchange', syncSection)
+    return () => window.removeEventListener('hashchange', syncSection)
+  }, [])
+
   const [circles, setCircles] = useState<Circle[]>([])
   const [activeCircleId, setActiveCircleId] = useState('')
   const [session, setSession] = useState<Session | null>(null)
@@ -501,7 +515,7 @@ function App() {
     if (!supabase) return
     const { error } = await supabase.auth.signOut()
     if (error) setActionError(error.message)
-    else { setCircles([]); setActiveCircleId(''); setSelectedGalaId(null); setIsProfileOpen(false) }
+    else { setCircles([]); setActiveCircleId(''); setSelectedGalaId(null); setIsProfileOpen(false); setCommuteDestination(null) }
   }
 
   async function createInvite() {
@@ -512,6 +526,8 @@ function App() {
   function resetDemoData() {}
 
   function switchCircle(circleId: string) {
+    navigateSection('calendar')
+    setCommuteDestination(null)
     setActiveCircleId(circleId)
     setSelectedDate(null)
     setSelectedGalaId(null)
@@ -534,9 +550,66 @@ function App() {
 
   const dialogTransition = reduceMotion ? { duration: 0.01 } : { type: 'spring' as const, duration: 0.42, bounce: 0.12 }
 
-  if (!isSupabaseConfigured) return <SignInScreen loading={false} invitePending={invitePending} error="Galaan’s Supabase settings are missing. Add the project URL and publishable key to the deployment settings." onEmailAuth={() => {}} />
+  function navigateSection(next: AppSection) {
+    if (next === 'commute' && section !== 'commute') setCommuteDestination(null)
+    if (next === 'commute') setSelectedGalaId(null)
+    setSection(next)
+    const hash = next === 'commute' ? '#commute' : '#home'
+    if (window.location.hash !== hash) window.location.hash = hash
+  }
+
+  function openGalaCommute(gala: Gala) {
+    if (!sessionUserId) return
+    setCommuteDestination({ ...destinationFromGala(gala, activeCircle.id), ownerId: sessionUserId })
+    setSelectedGalaId(null)
+    setSection('commute')
+    if (window.location.hash !== '#commute') window.location.hash = '#commute'
+  }
+
+  const canShowCircleShell = Boolean(authLoaded && session && profileReady && loadedUserId === sessionUserId && circles.length && !joiningCircle && !dataError)
+  const destination = commuteDestination?.ownerId === sessionUserId ? commuteDestination : null
+  const destinationGala = destination?.circleId === activeCircle.id ? activeCircle.galas.find((gala) => gala.id === destination.galaId) : null
+  const appHeader = (
+      <header className={`topbar${canShowCircleShell ? '' : ' topbar-guest'}`}>
+        <a className="brand-lockup" href="#home" aria-label="Galaan home" onClick={(event) => { event.preventDefault(); setSelectedGalaId(null); navigateSection('calendar') }}>
+          <span className="brand-mark" aria-hidden="true"><span /><span /><span /></span><span>galaan</span>
+        </a>
+        {canShowCircleShell ? <><div className="topbar-context">
+          <CircleSwitcher circles={circles} activeCircle={activeCircle} onSelect={switchCircle} onCreate={() => setIsCreateCircleOpen(true)} onJoin={() => setJoiningCircle(true)} />
+          <button className="invite-trigger" type="button" aria-label={`Open circle members, ${activeCircle.members.length} total`} onClick={() => setIsCircleHubOpen(true)}><UsersRound size={14} /><span>Members · {activeCircle.members.length}</span></button>
+        </div>
+        <button className="profile-trigger" type="button" aria-label="Open profile" onClick={() => setIsProfileOpen(true)}><span className="profile-trigger-avatar"><AvatarContent src={currentMember?.avatarUrl} fallback={initialsFor(displayName)} /></span><span className="profile-trigger-name">{displayName}</span><UserRound className="profile-trigger-icon" size={14} /></button>
+        <button className="top-create-button" type="button" aria-label="Plan a gala" onClick={() => { navigateSection('calendar'); setIsCreateOpen(true) }}><Plus size={17} strokeWidth={2.3} /><span>Plan a gala</span></button>
+        </> : <button className="secondary-action" type="button" onClick={() => navigateSection('calendar')}>{session ? 'My circles' : 'Sign in'}</button>}
+      </header>
+  )
+  const dialogs = session && canShowCircleShell ? <>
+      <AnimatePresence>
+        {isCreateOpen && <CreateGalaDialog key={editingGalaId ?? 'new-gala'} initial={activeCircle.galas.find((gala) => gala.id === editingGalaId)} onClose={() => { setIsCreateOpen(false); setEditingGalaId(null) }} onCreate={saveGala} transition={dialogTransition} />}
+        {isCreateCircleOpen && <CreateCircleDialog onCreate={createNewCircle} onClose={() => setIsCreateCircleOpen(false)} transition={dialogTransition} />}
+        {isTourOpen && <TourDialog circleName={activeCircle.name} hasGalas={activeCircle.galas.length > 0} onFinish={finishTour} transition={dialogTransition} />}
+        {isSignatureOpen && signatureGala && <SignatureDialog gala={signatureGala} onClose={() => setIsSignatureOpen(false)} onConfirm={(signature) => commitRsvp(signatureGala.id, signature)} transition={dialogTransition} />}
+        {isCircleHubOpen && <CircleHubDialog circle={activeCircle} onCreateCode={() => createJoinCode(supabase!, activeCircle.id)} onCreateInvite={createInvite} onLeave={() => leaveCircle(activeCircle.id)} onClose={() => setIsCircleHubOpen(false)} transition={dialogTransition} />}
+        {isProfileOpen && <ProfileDialog today={todayKey} displayName={displayName} currentUserId={session.user.id} avatarUrl={activeCircle.members.find((member) => member.id === session.user.id)?.avatarUrl} onChangeAvatar={changeProfileAvatar} circles={circles} theme={theme} onThemeChange={setTheme} onSaveName={saveProfileName} onResetDemo={resetDemoData} email={session.user.email} onReplayTour={() => { setIsProfileOpen(false); setIsTourOpen(true) }} onSignOut={() => { void signOut() }} onClose={() => setIsProfileOpen(false)} transition={dialogTransition} />}
+        {expenseEditor && <ExpenseEditorDialog key={`${expenseEditor.galaId}-${expenseEditor.expense?.id ?? 'new'}`} initial={expenseEditor.expense} onClose={() => setExpenseEditor(null)} onSave={(expense) => saveExpense(expenseEditor.galaId, expense, expenseEditor.expense?.id)} transition={dialogTransition} />}
+        {confirmAction && <ConfirmDialog key={`${confirmAction.kind}-${confirmAction.kind === 'delete-gala' ? confirmAction.galaId : confirmAction.expenseId}`} title={confirmAction.kind === 'delete-gala' ? `Delete ${confirmAction.name}?` : `Remove ${confirmAction.name}?`} message={confirmAction.kind === 'delete-gala' ? 'The gala, its RSVPs, expenses, and recap will be removed for everyone in this circle.' : 'This cost and its payment statuses will be removed from the ambagan.'} confirmLabel={confirmAction.kind === 'delete-gala' ? 'Delete gala' : 'Remove expense'} onConfirm={confirmChange} onClose={() => setConfirmAction(null)} transition={dialogTransition} />}
+      </AnimatePresence>
+      <AnimatePresence>{savedNotice && <motion.div className="saved-toast" role="status" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 5 }} transition={{ duration: 0.18 }}><span className="toast-check">✓</span> Pirma saved. You’re on the list.</motion.div>}</AnimatePresence>
+  </> : null
+
+  if (section === 'commute') return <div className="app-shell app-with-commute" style={{ '--circle-color': activeCircle.color } as React.CSSProperties}>
+    {appHeader}
+    <AppNavigation section={section} onNavigate={navigateSection} />
+    <CommuteErrorBoundary onBack={() => navigateSection('calendar')}><Suspense fallback={<main className="commute-loading" role="status"><h1>Opening Commute…</h1><p>Getting the map and journey planner ready.</p></main>}>
+      <CommuteBeta key={`${sessionUserId ?? 'guest'}-${destination?.galaId ?? 'explore'}`} embedded theme={theme} destination={destination} onHome={() => navigateSection('calendar')} onBackToGala={destinationGala ? () => { navigateSection('calendar'); setSelectedGalaId(destinationGala.id) } : undefined} />
+    </Suspense></CommuteErrorBoundary>
+    {actionError && <div className="action-error-banner" role="alert"><span>{actionError}</span><button type="button" aria-label="Dismiss message" onClick={() => setActionError('')}>×</button></div>}
+    {dialogs}
+  </div>
+
+  if (!isSupabaseConfigured) return <SignInScreen onOpenCommute={() => navigateSection('commute')} loading={false} invitePending={invitePending} error="Galaan’s Supabase settings are missing. Add the project URL and publishable key to the deployment settings." onEmailAuth={() => {}} />
   if (!authLoaded || (session && loadedUserId !== sessionUserId) || (session && profileReady && invitePending)) return <main className="account-screen"><section className="account-card"><a className="brand-lockup account-brand" href="#home"><span className="brand-mark" aria-hidden="true"><span /><span /><span /></span><span>galaan</span></a><h1>{authLoaded ? 'Getting your circles ready…' : 'Opening your barkada space…'}</h1><p>Loading your private plans and RSVPs.</p></section></main>
-  if (!session) return <SignInScreen loading={authBusy} error={authError} invitePending={invitePending} onEmailAuth={(email, password, createAccount) => { void authenticateWithEmail(email, password, createAccount) }} />
+  if (!session) return <SignInScreen onOpenCommute={() => navigateSection('commute')} loading={authBusy} error={authError} invitePending={invitePending} onEmailAuth={(email, password, createAccount) => { void authenticateWithEmail(email, password, createAccount) }} />
   if (dataError) return <main className="account-screen"><section className="account-card"><h1>We couldn’t load your circles.</h1><p>{dataError}</p><button className="primary-button" type="button" onClick={() => window.location.reload()}>Try again</button><button className="account-signout" type="button" onClick={() => { void signOut() }}>Sign out</button></section></main>
   if (!profileReady) return <ProfileSetupScreen displayName={displayName} onSave={completeProfile} onSignOut={() => { void signOut() }} />
   if (circles.length === 0 || joiningCircle) return <><FirstCircleScreen startWithJoin={joiningCircle} loading={circleBusy} error={actionError} onCreate={(name) => { void createOrJoinCircle(name, false) }} onJoin={(code) => { void createOrJoinCircle(code, true) }} onSignOut={() => { void signOut() }} />{circles.length > 0 && <button className="return-to-circle" onClick={() => setJoiningCircle(false)}>Back to my circles</button>}</>
@@ -544,17 +617,8 @@ function App() {
 
   return (
     <div className="app-shell" style={{ '--circle-color': activeCircle.color } as React.CSSProperties}>
-      <header className="topbar">
-        <a className="brand-lockup" href="#home" aria-label="Galaan home" onClick={() => setSelectedGalaId(null)}>
-          <span className="brand-mark" aria-hidden="true"><span /><span /><span /></span><span>galaan</span>
-        </a>
-        <div className="topbar-context">
-          <CircleSwitcher circles={circles} activeCircle={activeCircle} onSelect={switchCircle} onCreate={() => setIsCreateCircleOpen(true)} onJoin={() => setJoiningCircle(true)} />
-          <button className="invite-trigger" type="button" aria-label={`Open circle members, ${activeCircle.members.length} total`} onClick={() => setIsCircleHubOpen(true)}><UsersRound size={14} /><span>Members · {activeCircle.members.length}</span></button>
-        </div>
-        <button className="profile-trigger" type="button" aria-label="Open profile" onClick={() => setIsProfileOpen(true)}><span className="profile-trigger-avatar"><AvatarContent src={currentMember?.avatarUrl} fallback={initialsFor(displayName)} /></span><span className="profile-trigger-name">{displayName}</span><UserRound className="profile-trigger-icon" size={14} /></button>
-        <button className="top-create-button" type="button" aria-label="Plan a gala" onClick={() => setIsCreateOpen(true)}><Plus size={17} strokeWidth={2.3} /><span>Plan a gala</span></button>
-      </header>
+      {appHeader}
+      <AppNavigation section={section} onNavigate={navigateSection} />
 
       <div className="mobile-action-bar"><button className="primary-button" type="button" onClick={() => setIsCreateOpen(true)}><Plus size={17} strokeWidth={2.3} /> Plan a gala</button></div>
 
@@ -573,7 +637,7 @@ function App() {
           <aside className="detail-column" aria-label={selectedGala ? 'Selected gala details and circle members' : 'Circle gala agenda and members'}>
             {selectedGala ? <>
               <button className="detail-mobile-scrim" type="button" aria-label="Close gala details" onClick={() => setSelectedGalaId(null)} />
-              <GalaDetails key={selectedGala.id} gala={selectedGala} members={activeCircle.members} isPast={selectedGala.date < todayKey} canManage={selectedGala.createdBy === session.user.id} canMarkOthersPaid={activeCircle.role === 'organizer' || selectedGala.createdBy === session.user.id} onSign={() => { setSignatureGalaId(selectedGala.id); setIsSignatureOpen(true) }} onSetRsvp={chooseRsvp} onTogglePaid={(expenseId, memberId) => togglePaid(selectedGala.id, expenseId, memberId)} onAddExpense={() => setExpenseEditor({ galaId: selectedGala.id })} onEditExpense={(expense) => setExpenseEditor({ galaId: selectedGala.id, expense })} onDeleteExpense={(expenseId) => { const expense = selectedGala.expenses.find((item) => item.id === expenseId); if (expense) setConfirmAction({ kind: 'delete-expense', expenseId, name: expense.label }) }} onSaveRecap={(recap) => saveRecap(selectedGala.id, recap)} onEdit={() => { setEditingGalaId(selectedGala.id); setIsCreateOpen(true) }} onDelete={() => setConfirmAction({ kind: 'delete-gala', galaId: selectedGala.id, name: selectedGala.title })} onClose={() => setSelectedGalaId(null)} />
+              <GalaDetails key={selectedGala.id} onCommute={() => openGalaCommute(selectedGala)} gala={selectedGala} members={activeCircle.members} isPast={selectedGala.date < todayKey} canManage={selectedGala.createdBy === session.user.id} canMarkOthersPaid={activeCircle.role === 'organizer' || selectedGala.createdBy === session.user.id} onSign={() => { setSignatureGalaId(selectedGala.id); setIsSignatureOpen(true) }} onSetRsvp={chooseRsvp} onTogglePaid={(expenseId, memberId) => togglePaid(selectedGala.id, expenseId, memberId)} onAddExpense={() => setExpenseEditor({ galaId: selectedGala.id })} onEditExpense={(expense) => setExpenseEditor({ galaId: selectedGala.id, expense })} onDeleteExpense={(expenseId) => { const expense = selectedGala.expenses.find((item) => item.id === expenseId); if (expense) setConfirmAction({ kind: 'delete-expense', expenseId, name: expense.label }) }} onSaveRecap={(recap) => saveRecap(selectedGala.id, recap)} onEdit={() => { setEditingGalaId(selectedGala.id); setIsCreateOpen(true) }} onDelete={() => setConfirmAction({ kind: 'delete-gala', galaId: selectedGala.id, name: selectedGala.title })} onClose={() => setSelectedGalaId(null)} />
             </> : (
               <section className="gala-feed" aria-labelledby="month-feed-title">
                 <div className="feed-heading-row"><div><h2 id="month-feed-title">{monthFeedTitle}</h2><p>{selectedDate ? `Plans for ${new Intl.DateTimeFormat('en-PH', { month: 'short', day: 'numeric' }).format(new Date(`${selectedDate}T12:00:00`))}` : `${visibleMonthGalas.length} upcoming ${visibleMonthGalas.length === 1 ? 'plan' : 'plans'} in ${formatMonth(month)}`}</p></div><div className="feed-heading-actions">{selectedDate && <button className="text-action" type="button" onClick={() => setSelectedDate(null)}>Show all</button>}</div></div>
@@ -597,17 +661,7 @@ function App() {
         {visiblePastGalas.length > 0 && <section className="past-section" aria-labelledby="past-title"><div className="past-heading"><div><h2 id="past-title">Past galas</h2><p>{visiblePastGalas.length} {visiblePastGalas.length === 1 ? 'gala' : 'galas'} · grouped by month</p></div><button className="past-toggle" type="button" aria-expanded={pastExpanded} aria-controls="past-galas-list" onClick={() => setPastExpanded((expanded) => !expanded)}>{pastExpanded ? 'Hide months' : 'Browse by month'}<ChevronDown size={16} aria-hidden="true" /></button></div><div className="past-months" id="past-galas-list" hidden={!pastExpanded}>{[...pastGalasByMonth.entries()].map(([monthKey, galas]) => { const [year, monthNumber] = monthKey.split('-').map(Number); const monthName = formatMonth(new Date(year, monthNumber - 1, 1)); const isMonthExpanded = expandedPastMonths.has(monthKey); return <section className="past-month-group" key={monthKey}><button className="past-month-toggle" type="button" aria-expanded={isMonthExpanded} aria-controls={`past-galas-${monthKey}`} onClick={() => setExpandedPastMonths((current) => { const next = new Set(current); if (next.has(monthKey)) next.delete(monthKey); else next.add(monthKey); return next })}><span><strong>{monthName}</strong><small>{galas.length} {galas.length === 1 ? 'gala' : 'galas'}</small></span><ChevronDown size={16} aria-hidden="true" /></button><div className="past-month-cards" id={`past-galas-${monthKey}`} hidden={!isMonthExpanded}><div className="gala-list">{galas.map((gala) => <GalaCard key={gala.id} gala={gala} members={activeCircle.members} selected={selectedGalaId === gala.id} onOpen={() => setSelectedGalaId(gala.id)} onSign={() => setSelectedGalaId(gala.id)} isPast />)}</div></div></section> })}</div></section>}
       </main>
 
-      <AnimatePresence>
-        {isCreateOpen && <CreateGalaDialog key={editingGalaId ?? 'new-gala'} initial={activeCircle.galas.find((gala) => gala.id === editingGalaId)} onClose={() => { setIsCreateOpen(false); setEditingGalaId(null) }} onCreate={saveGala} transition={dialogTransition} />}
-        {isCreateCircleOpen && <CreateCircleDialog onCreate={createNewCircle} onClose={() => setIsCreateCircleOpen(false)} transition={dialogTransition} />}
-        {isTourOpen && <TourDialog circleName={activeCircle.name} hasGalas={activeCircle.galas.length > 0} onFinish={finishTour} transition={dialogTransition} />}
-        {isSignatureOpen && signatureGala && <SignatureDialog gala={signatureGala} onClose={() => setIsSignatureOpen(false)} onConfirm={(signature) => commitRsvp(signatureGala.id, signature)} transition={dialogTransition} />}
-        {isCircleHubOpen && <CircleHubDialog circle={activeCircle} onCreateCode={() => createJoinCode(supabase!, activeCircle.id)} onCreateInvite={createInvite} onLeave={() => leaveCircle(activeCircle.id)} onClose={() => setIsCircleHubOpen(false)} transition={dialogTransition} />}
-        {isProfileOpen && <ProfileDialog today={todayKey} displayName={displayName} currentUserId={session.user.id} avatarUrl={activeCircle.members.find((member) => member.id === session.user.id)?.avatarUrl} onChangeAvatar={changeProfileAvatar} circles={circles} theme={theme} onThemeChange={setTheme} onSaveName={saveProfileName} onResetDemo={resetDemoData} email={session.user.email} onReplayTour={() => { setIsProfileOpen(false); setIsTourOpen(true) }} onSignOut={() => { void signOut() }} onClose={() => setIsProfileOpen(false)} transition={dialogTransition} />}
-        {expenseEditor && <ExpenseEditorDialog key={`${expenseEditor.galaId}-${expenseEditor.expense?.id ?? 'new'}`} initial={expenseEditor.expense} onClose={() => setExpenseEditor(null)} onSave={(expense) => saveExpense(expenseEditor.galaId, expense, expenseEditor.expense?.id)} transition={dialogTransition} />}
-        {confirmAction && <ConfirmDialog key={`${confirmAction.kind}-${confirmAction.kind === 'delete-gala' ? confirmAction.galaId : confirmAction.expenseId}`} title={confirmAction.kind === 'delete-gala' ? `Delete ${confirmAction.name}?` : `Remove ${confirmAction.name}?`} message={confirmAction.kind === 'delete-gala' ? 'The gala, its RSVPs, expenses, and recap will be removed for everyone in this circle.' : 'This cost and its payment statuses will be removed from the ambagan.'} confirmLabel={confirmAction.kind === 'delete-gala' ? 'Delete gala' : 'Remove expense'} onConfirm={confirmChange} onClose={() => setConfirmAction(null)} transition={dialogTransition} />}
-      </AnimatePresence>
-      <AnimatePresence>{savedNotice && <motion.div className="saved-toast" role="status" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 5 }} transition={{ duration: 0.18 }}><span className="toast-check">✓</span> Pirma saved. You’re on the list.</motion.div>}</AnimatePresence>
+      {dialogs}
     </div>
   )
 }

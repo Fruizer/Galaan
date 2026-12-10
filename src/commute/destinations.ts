@@ -1,8 +1,17 @@
 import type { Place } from './types'
 
-// Public venue references, geocoded 9 Dec 2026. These are not gate or loading pins.
+// Public venue references, geocoded 9 Dec 2026; northern additions 10 Dec 2026.
+// These are not gate or loading pins. OSM contributors / ODbL via Geoapify;
+// Panorama–Bon River is OSM node 33120421, checked separately from city results.
 // Selecting one fills To only; it does not claim transit is checked to its door.
 export const galaPlaces: (Place & { area: string })[] = [
+  { id: 'spot-sm-fairview', area: 'Quezon City', name: 'SM City Fairview', address: 'Quirino Highway, QC · confirm the service-specific terminal', coordinate: [121.057532, 14.733944], kind: 'reference' },
+  { id: 'spot-fairview-terraces', area: 'Quezon City', name: 'Fairview Terraces', address: 'QC · separate from the SM Fairview terminal; not Lagro Dulo', coordinate: [121.0593753, 14.7354649], kind: 'reference' },
+  { id: 'spot-sm-novaliches', area: 'Quezon City', name: 'SM City Novaliches', address: 'Quirino Highway, QC · a different mall from SM Fairview', coordinate: [121.0373388, 14.7080181], kind: 'reference' },
+  { id: 'spot-nova-bayan', area: 'Quezon City', name: 'Novaliches Bayan / Plaza', address: 'Quirino Highway / General Luis, QC · area reference', coordinate: [121.0403242, 14.7218242], kind: 'reference' },
+  { id: 'spot-sm-north', area: 'Quezon City', name: 'SM North EDSA', address: 'QC · separate terminal, Trinoma and MRT entrances', coordinate: [121.0313177, 14.6570926], kind: 'reference' },
+  { id: 'spot-panorama', area: 'Marikina', name: 'Panorama / Bon River', address: 'Public junction near Rancho II · gate-side e-trike pickup reported, not certified', coordinate: [121.1289288, 14.639253], kind: 'reference' },
+  { id: 'spot-sm-masinag', area: 'Masinag', name: 'SM City Masinag', address: 'Antipolo · north side of Marcos Highway, near LRT-2 Antipolo', coordinate: [121.1204208, 14.6257814], kind: 'reference' },
   { id: 'spot-feu-tech', area: 'Near FEU', name: 'FEU Tech', address: 'P. Paredes Street, Sampaloc, Manila', coordinate: [120.9885516, 14.6041377], kind: 'reference' },
   { id: 'spot-feu-manila', area: 'Near FEU', name: 'FEU Manila', address: 'Nicanor Reyes / Recto, Sampaloc, Manila', coordinate: [120.9864179, 14.6037961], kind: 'reference' },
   { id: 'spot-ust', area: 'Near FEU', name: 'University of Santo Tomas', address: 'España Boulevard, Sampaloc, Manila · confirm your gate', coordinate: [120.989438, 14.609887], kind: 'reference' },

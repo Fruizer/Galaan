@@ -21,7 +21,10 @@ export function pilotJourneys(from: Place, to: Place): Journey[] {
   const road = roadJourneys(from, to)
   const gala = galaJourneys(from, to).filter((journey) => !rail || !journey.id.startsWith('metro:lrt2-') || journey.id.includes('+'))
   const legacyResearch = cubaoResearchJourneys(from, to).filter((journey) => (!rail || journey.id !== 'lrt2-pilot') && (!road.length || journey.id !== 'jeep-pilot'))
-  return [...(rail ? [rail] : []), ...gala, ...road, ...legacyResearch]
+  // Prefer fewer actual rides, retaining the incumbent order for equal counts.
+  // This is not a fastest / cheapest claim; time and full fare are unknown.
+  const rides = (journey: Journey) => journey.steps.filter((step) => !['walk', 'arrival'].includes(step.kind)).length
+  return [...(rail ? [rail] : []), ...gala, ...road, ...legacyResearch].sort((a, b) => rides(a) - rides(b))
 }
 
 function cubaoResearchJourneys(from: Place, to: Place): Journey[] {

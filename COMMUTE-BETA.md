@@ -2,6 +2,8 @@
 
 Commute is integrated into the **local Galaan app** as a separate Calendar / Commute section. A standalone beta entry also remains available. No Supabase schema, GitHub setting, commit, push or deployment is part of this work.
 
+**10 December expansion:** [Northern QC and Panorama coverage](COMMUTE-NORTH-QC.md) adds seven service groups / fourteen explicit directional patterns, bringing road coverage to 21 service groups / 40 patterns. The chooser now contains 28 public place references across ten areas. Fairview, Nova Bayan, SM Novaliches, SM North and the reported Panorama–SM Masinag e-trike have distinct bounded areas. Direct options appear before options with more rides; new rail gateways and unknown ride paths are described in the linked notes. Earlier sections below record the preceding rollout and its limits.
+
 ## Use inside Galaan
 
 - Run the normal `npm run dev` server, or use the existing local server. Open **http://127.0.0.1:5174/#commute** when using the beta server on this computer.

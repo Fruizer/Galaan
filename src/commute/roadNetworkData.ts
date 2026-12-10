@@ -1,4 +1,5 @@
 import type { Coordinate, Evidence, TransitVehicle } from './types'
+import { northEvidence, northHubs, northServices } from './northRoadData.ts'
 
 // Reviewed route evidence, not a live feed. Coordinates are public landmark/area
 // references from Geoapify/OSM, never certified boarding or unloading pins.
@@ -7,10 +8,11 @@ export type RoadHub = { id: string; name: string; anchors: Coordinate[]; radius:
 export type RoadDirection = { stops: string[]; signboard: string; board: string; drop: string }
 export type RoadService = {
   id: string; name: string; mode: Exclude<TransitVehicle, 'rail'>; via: string
-  directions: RoadDirection[]; evidence: string[]; note: string
+  directions: RoadDirection[]; evidence: string[]; note: string; checkedOn?: string
 }
 
 export const roadEvidence: Record<string, Evidence> = {
+  ...northEvidence,
   uvOwner: { title: 'Araneta City: UV Express paired endpoints; availability varies', url: 'https://aranetacity.com/transport/UV-Express' },
   cubaoMorayta: { title: 'Cubao West Point → Morayta / P. Campa jeep report, Jan 2026', url: 'https://www.reddit.com/r/HowToGetTherePH/comments/1q5m0m4/what_jeep_po_sasakyan_from_bright_city_center/' },
   moraytaCubao: { title: 'FEU Manila → Cubao jeep report, Aug 2026', url: 'https://www.reddit.com/r/HowToGetTherePH/comments/1veac1v/feu_manila_to_sm_aura/' },
@@ -45,6 +47,7 @@ export const roadEvidence: Record<string, Evidence> = {
 }
 
 export const roadHubs: RoadHub[] = [
+  ...northHubs,
   { id: 'cubao', name: 'Cubao', anchors: [[121.0527, 14.6215]], radius: 1000, access: 'Cubao has separate Aurora jeep/UV queues, a Times Square modern-jeep terminal and a 15th Avenue bus drop-off. Use the area named in your ride step, not whichever terminal is closest.' },
   { id: 'morayta', name: 'Morayta / FEU', anchors: [[120.9885516, 14.6041377], [120.9864179, 14.6037961]], radius: 550, access: 'FEU Tech is on P. Paredes Street; FEU Manila is on Nicanor Reyes / Recto. These are different entrances. Confirm the open campus gate and use designated crossings.' },
   { id: 'katipunan', name: 'Katipunan / Aurora', anchors: [[121.0728209, 14.6309477]], radius: 400, access: 'Use an authorized Aurora Boulevard stop on the correct side for your destination. The LRT reference is not a jeep loading pin; check the pedestrian connection.' },
@@ -64,6 +67,7 @@ export const roadHubs: RoadHub[] = [
 // Every direction below has explicit supporting evidence. Nothing automatically
 // reverses a one-way report. Stop lists are supported areas, not every street stop.
 export const roadServices: RoadService[] = [
+  ...northServices,
   { id: 'morayta-divisoria-jeep', name: 'Morayta–Divisoria jeep', mode: 'jeep', via: 'Recto / Reina Regente', evidence: ['moraytaBinondo', 'moraytaBoarding', 'binondoReturn', 'pujFare2026', 'divisoriaOut', 'divisoriaBack'], note: 'Service evidence and original OSM geometry support the corridor, not exact bays. Binondo venues require a separate walk from the Recto / Reina Regente approach.', directions: [
     { stops: ['morayta', 'binondo'], signboard: 'Divisoria · via Recto', board: 'Riders report a Divisoria–Gastambide via Morayta queue near Greenwich at the España–Nicanor Reyes area; an older FEU report names the PRC/Morayta area. These are landmark reports, not a checked current curb. Ask where Divisoria-bound jeeps may load today. Confirm “Dadaan po sa Recto–Reina Regente?” before boarding.', drop: 'Ask for a permitted Recto / Reina Regente drop-off for Lucky Chinatown or your Binondo venue. Continue on foot to Binondo Church / Ongpin if that is your destination; this is not a jeep stop at every restaurant.' },
     { stops: ['binondo', 'morayta'], signboard: 'Morayta / Gastambide · via Recto', board: 'From your Binondo venue, find the authorized eastbound Recto loading area. Ask for a Morayta / Gastambide jeep and confirm that the trip reaches Nicanor Reyes / FEU, not a different Recto branch.', drop: 'Confirm the permitted Nicanor Reyes / Morayta stop nearest your FEU campus gate. Walk to P. Paredes for FEU Tech.' },

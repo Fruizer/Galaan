@@ -14,7 +14,7 @@ const spot = (id: string) => galaPlaces.find((place) => place.id === id)!
 const ayala: Place = { id: 'ayala', name: 'Ayala', address: 'Public reference', coordinate: [121.0275404, 14.5487554] }
 
 test('gala places in every requested area get transit from FEU and Cubao, including return trips', () => {
-  assert.deepEqual(new Set(galaPlaces.map((place) => place.area)), new Set(['Near FEU', 'National Museums', 'Intramuros', 'Binondo', 'Makati', 'BGC', 'Cubao', 'Marikina']))
+  assert.deepEqual(new Set(galaPlaces.map((place) => place.area)), new Set(['Near FEU', 'National Museums', 'Intramuros', 'Binondo', 'Makati', 'BGC', 'Cubao', 'Marikina', 'Quezon City', 'Masinag']))
   for (const origin of [feuTech, cubaoExpo]) for (const destination of galaPlaces) {
     if (distanceMetres(origin.coordinate, destination.coordinate) < 1200) continue
     for (const [from, to] of [[origin, destination], [destination, origin]]) {

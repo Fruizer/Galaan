@@ -5,6 +5,8 @@ import type { Place } from './types'
 // Panorama–Bon River is OSM node 33120421, checked separately from city results.
 // Selecting one fills To only; it does not claim transit is checked to its door.
 export const galaPlaces: (Place & { area: string })[] = [
+  { id: 'spot-welcome', area: 'Quezon City', name: 'Welcome Rotonda', address: 'España / Quezon Avenue / E. Rodriguez, QC · confirm your loading side', coordinate: [121.00154, 14.6176374], kind: 'reference' },
+  { id: 'spot-sun-residences', area: 'Quezon City', name: 'Sun Residences / Welcome', address: 'Quezon Avenue / Mayon area, QC · separate public approach from the monument', coordinate: [121.0004282, 14.6183318], kind: 'reference' },
   { id: 'spot-odelco', area: 'Quezon City', name: 'Odelco / Holy Cross', address: 'Public Odelco school area, San Bartolome · walk to Quirino Highway for transit', coordinate: [121.0320333, 14.7103221], kind: 'reference' },
   { id: 'spot-holy-cross-quirino', area: 'Quezon City', name: 'Holy Cross / Nova Square approach', address: 'Quirino Highway, QC · public-road reference, not a loading bay', coordinate: [121.0352175, 14.7012217], kind: 'reference' },
   { id: 'spot-quirino-mindanao', area: 'Quezon City', name: 'Quirino–Mindanao interchange', address: 'QC · separate jeep queues; confirm the permitted transfer crossing', coordinate: [121.0277657, 14.6904101], kind: 'reference' },

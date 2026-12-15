@@ -2,6 +2,22 @@
 
 Research reviewed 10 December 2026. Local beta only; no production deployment. Older services retain their 9 December evidence date.
 
+## Welcome Rotonda follow-up
+
+Current dataset totals after this addition: **27 road service groups, 52 explicit directional patterns, 33 public place references across ten areas**. Welcome Rotonda has its own 500 m area; Sun Residences is a separate public place reference within it. Public Geoapify/OSM coordinates were checked on 10 December. The UDMC text search returned a QC city centroid; that result was rejected. The roundabout monument is not treated as a loading bay or walking destination on its central island.
+
+| Connection | Support | Distinctions retained |
+| --- | --- | --- |
+| Welcome ↔ SM North traditional jeep | [November 2026 both-direction report](https://www.reddit.com/r/HowToGetTherePH/comments/1xsnojz/from_welcome_rotonda_qc_to_sm_north_edsa/) | Project 6 / Pag-Asa via Quezon Avenue–West Avenue; permitted EDSA approach and separate footbridge to the mall. The reported return queue is near Caltex West Avenue, not the SM North UV terminal. Exact current bay / branch needs confirmation. |
+| Welcome ↔ Cubao traditional jeep | [March loading report](https://www.reddit.com/r/HowToGetTherePH/comments/1ro4dqm/welcome_rotonda_to_cubao_baliwag_transit/), [October both-direction report](https://www.reddit.com/r/HowToGetTherePH/comments/1x9yoew/welcome_rotonda_quezon_city_to_gateway_mall_2/) | E. Rodriguez / KFC approach toward Cubao; Remedios / Vito Cruz via España on return. This adds Welcome as an intermediate area on the existing Cubao–Morayta service. |
+| Welcome ↔ FEU / Morayta traditional jeep | [February Welcome→Morayta report](https://www.reddit.com/r/HowToGetTherePH/comments/1r5cb5s/welcome_rotonda_to_divisoria/), [March reverse report](https://www.reddit.com/r/HowToGetTherePH/comments/1rwu1ak/from_avenida_to_united_doctors_medical_center_via/) | Southbound España / Manila direction differs from the Cubao-bound E. Rodriguez side. FEU Tech and FEU Manila keep separate final approaches. |
+| Welcome ↔ Fairview and Morayta UV / bus | [2026-updated corridor guide](https://ph.commutetour.com/ph/routes/buendia-routes/buendia-to-fairview/), [secondary Fairview UV stop listing](https://busmaps.com/en/philippines/public_transit-line-M01-91656776-19281546?cityId=1697491) plus existing FEU/Fairview reports | Welcome is a named intermediate area on the researched Commonwealth–Quezon Avenue–España services. Confirm intermediate boarding permission; Litex-only trips are not SM Fairview. No current fare or timetable imported. |
+| QCity Route 3, Welcome ↔ Aurora–Katipunan | [Official city guide](https://quezoncity.gov.ph/qcitizen-guides/quezon-city-bus-service-program/), [official paired-endpoint 2026 contract](https://quezoncity.gov.ph/wp-content/uploads/2026/01/CONTRACT-GS-E2601100.pdf) | Endpoint areas only; no assumed intermediate Cubao stop, LRT gate, UP-campus ride or bus bay. Confirm current operation and QCitizen ID / passenger requirements. |
+
+The existing España approximate street corridor now clips at Welcome when used for an intermediate journey and keeps its original source direction. It no longer displays the unused section toward Morayta for a Welcome–Cubao trip, nor treats a Welcome-origin return as the opposite direction. This remains an estimated shared-street corridor, not a direction-checked jeep trace. Missing UV, private-bus, QCity and SM North jeep geometry remains undrawn; stop-pair fares are unknown.
+
+Bounded two-road transfers add Welcome–Binondo via Morayta, Welcome–Marikina via Cubao, and selected Welcome–Holy Cross / Novaliches connections via North EDSA. They retain the 1.6 geographic detour bound, separate transfer walks and six-option cap. These are combinations of supported services, not a physically checked continuous journey. The existing FEU / rail and local-detour regressions remain covered.
+
 ## Holy Cross / Odelco follow-up
 
 The original matcher covered a small SM Novaliches area, not the neighboring Odelco streets. The peer's example therefore returned only walking despite nearby transit. Holy Cross/Odelco now has its own bounded neighborhood area anchored by public Odelco Elementary School, Pablo dela Cruz Street and the public Quirino approach near Nova Square. It does not replace the SM Novaliches area, move the user's pin or imply subdivision-door pickup. No peer/home coordinate is saved in the shipped data or regression fixtures.

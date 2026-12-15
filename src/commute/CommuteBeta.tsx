@@ -7,6 +7,9 @@ import { distanceMetres, pilotJourneys } from './journeys'
 import { destinationAreas, galaPlaces } from './destinations'
 import { withWalkingConnections } from './walkingConnections'
 import { mapPathState } from './mapPresentation'
+import { MobileCommuteView } from './MobileCommuteView'
+import type { MobileCommutePhase } from './MobileCommuteView'
+import { useCommuteLayout } from './useCommuteLayout'
 import type { Coordinate, Endpoint, Journey, Place } from './types'
 import type { GalaDestination } from './integration'
 import './commute.css'
@@ -24,6 +27,8 @@ function formatDistance(metres: number) { return metres < 1000 ? `${Math.round(m
 type Props = { embedded?: boolean; theme?: 'light' | 'dark'; destination?: GalaDestination | null; onHome?: () => void; onBackToGala?: () => void }
 
 export function CommuteBeta({ embedded = false, theme, destination, onHome, onBackToGala }: Props) {
+  const mobile = useCommuteLayout()
+  const [mobilePhase, setMobilePhase] = useState<MobileCommutePhase>('places')
   const [localDark, setDark] = useState(initialTheme)
   const dark = theme ? theme === 'dark' : localDark
   const [from, setFrom] = useState<Place | null>(null)
@@ -91,6 +96,7 @@ export function CommuteBeta({ embedded = false, theme, destination, onHome, onBa
 
   function invalidate() {
     request.current?.abort(); locationVersion.current++; setLocating(false); setBusy(false); setJourneys([]); setSelected(''); setSearched(false); setError(''); setWalkError(''); setShowDetails(false)
+    setMobilePhase('places')
   }
   function updatePlace(target: Endpoint, place: Place | null) { invalidate(); if (target === 'from') setFrom(place); else setTo(place) }
   function pin(target: Endpoint, coordinate: Coordinate) {
@@ -116,6 +122,7 @@ export function CommuteBeta({ embedded = false, theme, destination, onHome, onBa
     const controller = new AbortController(); request.current = controller
     const transit = pilotJourneys(from, to)
     setPicking(null); setFilter('all'); setJourneys(transit); setSelected(transit[0]?.id ?? ''); setSearched(true); setBusy(true); setError(''); setWalkError(''); setShowDetails(false); setSheetExpanded(true)
+    setMobilePhase('options')
     if (distanceMetres(from.coordinate, to.coordinate) > 12000) {
       setWalkError(transit.length ? 'Transit options are available. Walking-only routes aren’t requested for trips over 12 km in this beta.' : 'No transit match yet for these places. Walking-only routes are limited to trips within 12 km in this beta.'); setBusy(false); resultsHeading.current?.focus(); return
     }
@@ -137,6 +144,22 @@ export function CommuteBeta({ embedded = false, theme, destination, onHome, onBa
     const anchor = document.createElement('a'); anchor.href = url; anchor.download = 'galaan-commute-feedback.json'; anchor.click(); setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
   const mapJourney = chosen && (filter === 'all' || chosen.kind === filter) ? chosen : null
+
+  if (mobile) return <MobileCommuteView phase={mobilePhase} onPhase={setMobilePhase} from={from} to={to} picking={picking} onPick={pin} onCancelPin={() => setPicking(null)}
+    dark={dark} onTheme={embedded ? undefined : () => setDark(!dark)} onHome={onHome} journeys={journeys} chosen={mapJourney} busy={busy} connectionsBusy={connectionsBusy}
+    filter={filter} onFilter={(value) => { setFilter(value); setSelected(journeys.find((route) => value === 'all' || route.kind === value)?.id ?? '') }} onSelect={setSelected} onRefresh={() => void findRoutes()}
+    error={error} walkError={walkError} walkingLimitNote={Boolean(walkingLimitNote)}
+    planner={<>
+      {destination && <div className="cb-gala-context"><strong>To {destination.title}</strong><p>Choose the matching place and check its entrance pin.</p>{onBackToGala && <button type="button" onClick={onBackToGala}><ArrowLeft size={14} />Back to this gala</button>}</div>}
+      <form ref={plannerForm} id="journey-form" tabIndex={-1} onSubmit={(event) => { event.preventDefault(); void findRoutes() }}>
+        <div className="cb-journey-fields"><div className="cb-field-stack"><PlaceField label="From" value={from} onChange={(place) => updatePlace('from', place)} onEdit={invalidate} onPick={() => setPicking('from')} /><PlaceField label="To" value={to} initialQuery={destination?.query} onChange={(place) => updatePlace('to', place)} onEdit={invalidate} onPick={() => setPicking('to')} /></div><button className="cb-swap cb-icon" type="button" aria-label="Swap starting point and destination" disabled={!from && !to} onClick={() => { invalidate(); setFrom(to); setTo(from); setPicking(null) }}><ArrowDownUp size={18} /></button></div>
+        <div className="cb-location-actions"><button type="button" onClick={locate} disabled={locating}><LocateFixed size={15} />{locating ? 'Finding location…' : 'Use my location'}</button><button type="button" onClick={() => setPicking(!from ? 'from' : 'to')}><MapPin size={15} />Choose on map</button></div>
+        {error && <p className="cb-error" role="alert">{error}</p>}{!hasGeoapifyKey && <p className="cb-error">Place search isn’t configured. You can still choose map pins.</p>}
+      </form>
+    </>}
+    destinations={<section className="cb-place-picker" aria-label="Gala destinations"><button type="button" className="cb-place-picker-toggle" aria-expanded={showPlaces} onClick={() => setShowPlaces(!showPlaces)}><MapPin size={16} />Choose a gala spot{showPlaces ? <ChevronUp size={16} /> : <ChevronDown size={16} />}</button>{showPlaces && <div className="cb-place-picker-content"><label htmlFor="gala-place-area">Area</label><select id="gala-place-area" value={placeArea} onChange={(event) => setPlaceArea(event.target.value)}>{destinationAreas.map((area) => <option key={area}>{area}</option>)}</select><div className="cb-place-choices">{galaPlaces.filter((place) => place.area === placeArea).map((place) => <button type="button" key={place.id} onClick={() => { updatePlace('to', place); setPicking(null); setShowPlaces(false) }}><span><strong>{place.name}</strong><small>{place.address}</small></span><ArrowRight size={15} /></button>)}</div><p>Fills your destination. Check its entrance pin.</p></div>}</section>}
+    feedback={<section className="cb-feedback" aria-label="Beta feedback"><p>Notes stay on this device. Don’t include your home address or other private details.</p><label htmlFor="feedback-category">What needs checking?</label><select id="feedback-category" value={feedbackCategory} onChange={(event) => setFeedbackCategory(event.target.value)}>{['Boarding point', 'Signboard', 'Fare', 'Walking connection', 'Map or interface', 'Other'].map((category) => <option key={category}>{category}</option>)}</select><label htmlFor="feedback-note">Your note</label><textarea id="feedback-note" maxLength={2000} value={feedbackNote} onChange={(event) => setFeedbackNote(event.target.value)} placeholder="What did you notice? When did you travel?" /><button type="button" className="cb-secondary" disabled={!feedbackNote.trim()} onClick={saveFeedback}>Save note on this device</button>{feedback.length > 0 && <button type="button" className="cb-text-button" onClick={exportFeedback}><Download size={15} />Export {feedback.length} {feedback.length === 1 ? 'note' : 'notes'}</button>}<p role="status">{feedbackStatus}</p></section>}
+  />
 
   return <div className={`cb-app${embedded ? ' cb-embedded' : ''}`} data-commute-theme={dark ? 'dark' : 'light'}>
     <a className="cb-skip" href="#journey-form" onClick={(event) => { event.preventDefault(); plannerForm.current?.focus(); plannerForm.current?.scrollIntoView({ block: 'nearest' }) }}>Skip to journey planner</a>

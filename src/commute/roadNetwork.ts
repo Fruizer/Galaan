@@ -95,8 +95,9 @@ export function roadJourneys(from: Place, to: Place): Journey[] {
   const connections: Leg[][] = []
   const pair = new Set([start.id, end.id])
   const transferIds = [
-    ...(pair.has('morayta') || pair.has('fairview') || pair.has('nova-bayan') ? ['cubao'] : []),
-    ...(pair.has('fairview') && pair.has('binondo') ? ['morayta'] : []),
+    ...(pair.has('morayta') || pair.has('fairview') || pair.has('nova-bayan') || pair.has('welcome') ? ['cubao'] : []),
+    ...((pair.has('fairview') || pair.has('welcome')) && pair.has('binondo') ? ['morayta'] : []),
+    ...(pair.has('welcome') && ['holy-cross', 'sm-novaliches', 'nova-bayan', 'quirino-mindanao'].some((id) => pair.has(id)) ? ['north-edsa'] : []),
     ...(pair.has('sm-novaliches') && pair.has('cubao') ? ['qc-hall'] : []),
     ...(pair.has('north-edsa') && (pair.has('holy-cross') || pair.has('sm-novaliches')) ? ['quirino-mindanao'] : []),
   ]

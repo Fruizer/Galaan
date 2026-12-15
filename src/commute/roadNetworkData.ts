@@ -1,5 +1,6 @@
 import type { Coordinate, Evidence, TransitVehicle, WalkAnchor } from './types'
 import { northEvidence, northHubs, northServices } from './northRoadData.ts'
+import { welcomeEvidence, welcomeHub, welcomeServices } from './welcomeRoadData.ts'
 
 // Reviewed route evidence, not a live feed. Coordinates are public landmark/area
 // references from Geoapify/OSM, never certified boarding or unloading pins.
@@ -13,6 +14,7 @@ export type RoadService = {
 
 export const roadEvidence: Record<string, Evidence> = {
   ...northEvidence,
+  ...welcomeEvidence,
   uvOwner: { title: 'Araneta City: UV Express paired endpoints; availability varies', url: 'https://aranetacity.com/transport/UV-Express' },
   cubaoMorayta: { title: 'Cubao West Point → Morayta / P. Campa jeep report, Jan 2026', url: 'https://www.reddit.com/r/HowToGetTherePH/comments/1q5m0m4/what_jeep_po_sasakyan_from_bright_city_center/' },
   moraytaCubao: { title: 'FEU Manila → Cubao jeep report, Aug 2026', url: 'https://www.reddit.com/r/HowToGetTherePH/comments/1veac1v/feu_manila_to_sm_aura/' },
@@ -47,6 +49,7 @@ export const roadEvidence: Record<string, Evidence> = {
 }
 
 export const roadHubs: RoadHub[] = [
+  welcomeHub,
   ...northHubs,
   { id: 'cubao', name: 'Cubao', anchors: [[121.0527, 14.6215]], radius: 1000, access: 'Cubao has separate Aurora jeep/UV queues, a Times Square modern-jeep terminal and a 15th Avenue bus drop-off. Use the area named in your ride step, not whichever terminal is closest.' },
   { id: 'morayta', name: 'Morayta / FEU', anchors: [[120.9885516, 14.6041377], [120.9864179, 14.6037961]], radius: 550, access: 'FEU Tech is on P. Paredes Street; FEU Manila is on Nicanor Reyes / Recto. These are different entrances. Confirm the open campus gate and use designated crossings.' },
@@ -67,6 +70,7 @@ export const roadHubs: RoadHub[] = [
 // Every direction below has explicit supporting evidence. Nothing automatically
 // reverses a one-way report. Stop lists are supported areas, not every street stop.
 export const roadServices: RoadService[] = [
+  ...welcomeServices,
   ...northServices,
   { id: 'morayta-divisoria-jeep', name: 'Morayta–Divisoria jeep', mode: 'jeep', via: 'Recto / Reina Regente', evidence: ['moraytaBinondo', 'moraytaBoarding', 'binondoReturn', 'pujFare2026', 'divisoriaOut', 'divisoriaBack'], note: 'Service evidence and original OSM geometry support the corridor, not exact bays. Binondo venues require a separate walk from the Recto / Reina Regente approach.', directions: [
     { stops: ['morayta', 'binondo'], signboard: 'Divisoria · via Recto', board: 'Riders report a Divisoria–Gastambide via Morayta queue near Greenwich at the España–Nicanor Reyes area; an older FEU report names the PRC/Morayta area. These are landmark reports, not a checked current curb. Ask where Divisoria-bound jeeps may load today. Confirm “Dadaan po sa Recto–Reina Regente?” before boarding.', drop: 'Ask for a permitted Recto / Reina Regente drop-off for Lucky Chinatown or your Binondo venue. Continue on foot to Binondo Church / Ongpin if that is your destination; this is not a jeep stop at every restaurant.' },
@@ -76,9 +80,9 @@ export const roadServices: RoadService[] = [
     { stops: ['ayala', 'bgc'], signboard: 'BGC Bus · East Express / Market! Market!', board: 'Use the BGC Bus terminal at McKinley Exchange beside MRT Ayala, across EDSA from One Ayala. Ask the dispatcher for the currently operating Market! Market! service. East Express and weekend / night routes can differ.', drop: 'Get off at the permitted Market! Market! terminal. Walk to Bonifacio High Street or your actual BGC venue; do not assume an intermediate Express stop.' },
     { stops: ['bgc', 'ayala'], signboard: 'BGC Bus · EDSA Ayala', board: 'At the Market! Market! BGC Bus terminal, ask for the operating EDSA Ayala service and its route variant. Confirm the payment method and sufficient stored-value balance before queuing.', drop: 'Alight at the permitted McKinley Exchange / EDSA Ayala terminal. Follow signed crossings to MRT Ayala or One Ayala, or check the final walk to your Makati venue.' },
   ] },
-  { id: 'cubao-morayta-espana', name: 'Cubao–Morayta jeep', mode: 'jeep', via: 'España', evidence: ['cubaoMorayta', 'moraytaCubao', 'espanaCubao', 'feuTech', 'feuManila'], note: 'West Point queue and Morayta / P. Campa drop are rider reports. Return uses Cubao-bound España service, not the reverse of the Recto variant.', directions: [
-    { stops: ['cubao', 'morayta'], signboard: 'Remedios / Vito Cruz · via España', board: 'Riders place the Remedios / Vito Cruz queue around Aurora Boulevard corner West Point. Confirm that today’s trip passes España and Morayta / P. Campa before boarding.', drop: 'Ask for a permitted Morayta / P. Campa drop-off, then walk to your FEU campus gate. This is the España approach, not the Recto approach.' },
-    { stops: ['morayta', 'cubao'], signboard: 'Cubao · via España / E. Rodriguez', board: 'Walk to the authorized Cubao-bound loading side along España near Morayta. Confirm “Cubao via E. Rodriguez po?”; do not board a southbound Quiapo / Remedios jeep.', drop: 'Ask for the permitted Aurora / Cubao drop-off nearest your destination. Confirm whether it reaches your required Cubao stop.' },
+  { id: 'cubao-morayta-espana', name: 'Cubao–Morayta jeep', mode: 'jeep', via: 'España', checkedOn: '2026-12-10', evidence: ['welcomeCubao', 'welcomeCubaoLoading', 'welcomeMorayta', 'welcomeMoraytaBack', 'cubaoMorayta', 'moraytaCubao', 'espanaCubao', 'feuTech', 'feuManila'], note: 'West Point queue and Morayta / P. Campa drop are rider reports. Return uses Cubao-bound España service, not the reverse of the Recto variant.', directions: [
+    { stops: ['cubao', 'welcome', 'morayta'], signboard: 'Remedios / Vito Cruz · via España', board: 'Riders place the Remedios / Vito Cruz queue around Aurora Boulevard corner West Point. Confirm that today’s trip passes España and Morayta / P. Campa before boarding.', drop: 'Ask for a permitted Morayta / P. Campa drop-off, then walk to your FEU campus gate. This is the España approach, not the Recto approach.' },
+    { stops: ['morayta', 'welcome', 'cubao'], signboard: 'Cubao · via España / E. Rodriguez', board: 'Walk to the authorized Cubao-bound loading side along España near Morayta. Confirm “Cubao via E. Rodriguez po?”; do not board a southbound Quiapo / Remedios jeep.', drop: 'Ask for the permitted Aurora / Cubao drop-off nearest your destination. Confirm whether it reaches your required Cubao stop.' },
   ] },
   { id: 'cubao-feu-recto', name: 'Cubao–FEU jeep', mode: 'jeep', via: 'Sta. Mesa / Recto', evidence: ['recto', 'feuManila'], note: 'Only the researched Cubao → Recto direction is enabled. The España and Recto approaches are kept distinct.', directions: [
     { stops: ['cubao', 'morayta'], signboard: 'Divisoria · via Sta. Mesa / Recto', board: 'At an authorized westbound Aurora / Cubao stop, ask for a Divisoria jeep via Sta. Mesa and Recto. Confirm it passes Nicanor Reyes / FEU; this is not the Remedios / España variant.', drop: 'Ask to get off at a permitted stop near Recto–Nicanor Reyes, then check your FEU gate. FEU Tech on P. Paredes requires a separate final walk.' },

@@ -2,12 +2,12 @@
 
 Commute is integrated into the **local Galaan app** as a separate Calendar / Commute section. A standalone beta entry also remains available. No Supabase schema, GitHub setting, commit, push or deployment is part of this work.
 
-**10 December expansion, including Holy Cross/Odelco follow-up:** [Northern QC and Panorama coverage](COMMUTE-NORTH-QC.md) records 25 road service groups / 48 explicit directional patterns and 31 public place references across ten areas. Fairview, Nova Bayan, SM Novaliches, Holy Cross/Odelco, Quirino–Mindanao, SM North and the reported Panorama–SM Masinag e-trike have distinct bounded areas. Holy Cross–North EDSA includes UV, bus and an explicit two-jeep alternative. A separately sourced public Quirino road reference supports Odelco walking access even while ride geometry is missing. Direct options precede options with more rides. Earlier sections below record the preceding rollout and its limits.
+**10 December expansion, including Holy Cross/Odelco and Welcome Rotonda:** [Coverage notes](COMMUTE-NORTH-QC.md) record 27 road service groups / 52 explicit directional patterns and 33 public place references across ten areas. Fairview, Nova Bayan, SM Novaliches, Holy Cross/Odelco, Quirino–Mindanao, Welcome Rotonda, SM North and the reported Panorama–SM Masinag e-trike have distinct bounded areas. Holy Cross–North EDSA includes UV, bus and an explicit two-jeep alternative. A separately sourced public Quirino road reference supports Odelco walking access even while ride geometry is missing. Welcome adds selected SM North, Cubao, FEU/Morayta and Fairview services and QCity Route 3 to Aurora–Katipunan. Direct options precede options with more rides. Earlier sections below record the preceding rollout and its limits.
 
 ## Use inside Galaan
 
 - Run the normal `npm run dev` server, or use the existing local server. Open **http://127.0.0.1:5174/#commute** when using the beta server on this computer.
-- The main app header has **Calendar** and **Commute · Beta** links on desktop and mobile. Commute loads its map code only when opened.
+- The main app navigation has **Calendar** and **Commute · Beta** links. Inside mobile Commute, a compact header and back button replace the calendar/circle controls. Desktop keeps the existing header and side panel. Commute loads its map code only when opened.
 - A gala's venue section now has **How to get there**. This opens the planner with the venue/address entered in the destination search field. Choose the matching place and confirm its entrance before requesting a route. No first search result or train-reference coordinate is silently chosen.
 - **Back to this gala** returns to that gala. The existing calendar month/filter state stays in the App while exploring Commute.
 - Commute follows the app's profile appearance preference. The standalone beta retains its independent theme toggle. Commute CSS is scoped to its own container so navigating back cannot restyle the calendar or sign-in screen.
@@ -35,7 +35,7 @@ The server binds to this computer only. “Private beta” is the development st
 - A small directed road-service network around Cubao, Marikina and Morayta / FEU, with traditional jeep, modern jeep, listed UV and selected bus options. Supported FEU connections use at most two road rides and an explicitly unverified walk between Cubao loading areas. The initial Cubao → UP research remains. There is no citywide route engine or timetable.
 - **Choose a gala spot**: an optional, collapsed destination chooser with 21 public venue references in Near FEU, National Museums, Intramuros, Binondo, Makati, BGC, Cubao and Marikina. It fills To only and remains available beside results. The “Start with two places” tutorial, three Try buttons and “Transit coverage so far” block are removed. Limits remain under About this beta.
 - Mapped road sections for Cubao–FEU via Recto, Cubao–Parang modern jeep, Morayta–Divisoria and the BGC East Express loop; clearly dashed, approximate shared-street España–Cubao corridor references. No unavailable ride path is silently presented as a mapped route.
-- Responsive desktop side panel and mobile map with expandable/collapsible planner; independent beta theme toggle.
+- Existing desktop side panel and a mobile flow for **places → options → route map → directions**. Real autocomplete, GPS opt-in, map pins, swapping, filters, gala destinations and feedback remain available. The standalone beta has its independent theme toggle under About Commute on mobile.
 - Feedback saved on this device, with manual JSON export. No feedback is sent automatically.
 
 ## Coverage and evidence
@@ -126,6 +126,14 @@ Typed search queries and requested route coordinates go directly to Geoapify. Ma
 - `npm run build`: confirm the main app builds with a separate lazy Commute chunk.
 
 Real-phone testing is still needed for GPS accuracy, permission prompts, the software keyboard and touch feel. Exact boarding verification remains a separate data task before public navigation.
+
+## Mobile commute flow — 15 December 2026
+
+- At the existing 720px layout breakpoint, mobile uses separate place entry, route comparison, map-focused summary and scrollable direction views. The map remains mounted across these views; desktop retains its current layout. No route data, fare assumptions or coverage boundaries were changed for this interface work.
+- Place search uses the visible viewport above the software keyboard, with a fixed input and independently scrollable matches. Closing or selecting a place dismisses search without reopening the keyboard. Find routes and the directions footer remain outside the scrolling content.
+- Selecting an option updates the real map. Step links highlight only a tagged walking connection, an identifiable rail line or the geometry of a single ride. Missing geometry uses available reference points with an explicit area label; it never gains a straight-line connector. Walking-only turn text without segment coordinates has no individual map link.
+- Directions retain route instructions, cautions, fare availability, map coverage and walking status. About and feedback occupy their own views. No origin or destination is persisted or sent to a circle.
+- Five additional regression cases cover ride counts, missing geometry, walk-to-step matching, rail-line isolation, approximate geometry and unmapped walking turns. Real-phone keyboard, safe-area and touch verification is still required.
 
 Additional destination references: [LRMC train route](https://lrmc.ph/our-business-featured/train-route/), [DOTr MRT-3](https://www.dotrmrt3.gov.ph/about-us), [LRTA interchange description](https://www.lrta.gov.ph/wp-content/uploads/2025/07/2025.IM_.CDQ_.001-iss.0Rev.0-Section-2-LRTA-Profile-Mandate-Power-and-Functions.pdf), [BGC connection / variants guide](https://ph.commutetour.com/ph/local/metro-manila/how-to-commute-to-bgc/), [published BGC East Express directional map](https://appassets.mvtdev.com/map/41/l/1022/10045076.pdf), [Morayta–Divisoria report](https://www.reddit.com/r/HowToGetTherePH/comments/1iscx3k/). No times, quoted fare amounts or imagery were copied from commercial route apps.
 

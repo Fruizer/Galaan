@@ -32,9 +32,11 @@ export function clipMappedPath(parts: number[][][], from: Coordinate[], to: Coor
 
 export function roadPath(service: string, direction: RoadDirection, from: RoadHub, to: RoadHub): RouteGeometry['features'] {
   if (service === 'cubao-morayta-espana') {
-    const key = from.id === 'morayta' ? 'morayta-cubao' : 'cubao-morayta'
+    const key = direction.stops[0] === 'morayta' ? 'morayta-cubao' : 'cubao-morayta'
     const corridor = approximate[key]
-    return corridor ? [{ type: 'Feature', properties: { alignment: 'estimated', source: 'OSM named streets + rider-reported corridor', service, basis: corridor.basis }, geometry: { type: 'LineString', coordinates: corridor.coordinates } }] : []
+    if (!corridor) return []
+    const sections = from.id !== 'welcome' && to.id !== 'welcome' ? [corridor.coordinates] : clipMappedPath([corridor.coordinates], from.anchors, to.anchors, 500)
+    return sections.map((coordinates) => ({ type: 'Feature', properties: { alignment: 'estimated', source: 'OSM named streets + rider-reported corridor', service, basis: corridor.basis }, geometry: { type: 'LineString', coordinates } }))
   }
   const relations: Record<string, number> = {
     'cubao-feu-recto': 14885771,

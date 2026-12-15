@@ -172,6 +172,20 @@
   .cb-map .maplibregl-ctrl-top-right { top: 5px; }
   .cb-help-panel { padding: 16px; gap: 12px; }
   .cb-suggestions { max-height: min(300px, 45dvh); }
+  /* A focused place owns the visible viewport, including above a phone keyboard. */
+  html:has(.cb-place-searching), body:has(.cb-place-searching) { overflow: hidden; }
+  .cb-app:has(.cb-place-searching) { position: relative; z-index: 100; }
+  .cb-place.cb-place-searching { position: fixed; z-index: 1000; inset: var(--cb-search-top, 0px) 0 auto; height: var(--cb-search-height, 100dvh); display: flex; flex-direction: column; padding: max(8px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(8px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); background: var(--cb-paper); overflow: hidden; }
+  .cb-search-toolbar { display: flex; align-items: center; gap: 10px; flex: none; margin-bottom: 10px; }
+  .cb-search-toolbar .cb-icon { width: 44px; height: 44px; }
+  .cb-search-toolbar strong { font-size: 16px; line-height: 1.35; }
+  .cb-place-searching > label, .cb-place-searching > .cb-input-wrap { flex: none; }
+  .cb-place-searching > .cb-address { display: none; }
+  .cb-place-searching .cb-suggestions { position: static; display: flex; flex-direction: column; flex: 1; min-height: 0; max-height: none; margin-top: 10px; padding: 0; overflow: hidden; box-shadow: none; border-radius: 0; background: transparent; }
+  .cb-place-searching .cb-suggestions ul { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scroll-padding-block: 8px; }
+  .cb-place-searching .cb-suggestions li { min-height: 56px; border-bottom: 1px solid var(--cb-line); border-radius: 0; }
+  .cb-place-searching .cb-pick-option { order: 2; flex: none; min-height: 44px; border-top: 1px solid var(--cb-line); }
+  .cb-place-searching .cb-search-state { order: -1; flex: none; padding: 4px 0 10px; }
   .cb-filters button { min-height: 40px; }
   .cb-panel-footer button { min-height: 44px; }
 }

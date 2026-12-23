@@ -10,6 +10,7 @@ interface CreateGalaDialogProps {
   onCreate: (input: NewGalaInput) => void
   transition: object
   initial?: Gala
+  defaultDate?: string
 }
 
 const vibes: VibeTag[] = ['Food Trip', 'Roadtrip', 'Tambay', 'Beach Day', 'Coffee Run', 'Birthday', 'Movie Night', 'Karaoke', 'Museum / Arts', 'Photowalk', 'Date', 'Study Session', 'Brunch', 'Hangout']
@@ -78,13 +79,13 @@ function fromTimeInputValue(value: string) {
   return new Date(2000, 0, 1, hour, minute).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })
 }
 
-export function CreateGalaDialog({ onClose, onCreate, transition, initial }: CreateGalaDialogProps) {
+export function CreateGalaDialog({ onClose, onCreate, transition, initial, defaultDate }: CreateGalaDialogProps) {
   const [title, setTitle] = useState(initial?.title ?? '')
   const [vibe, setVibe] = useState<VibeTag>(initial?.vibe ?? 'Tambay')
   const today = localDateValue()
   const eventSchedule = initial?.schedule ?? initial
   const [timeZone] = useState(() => initial?.schedule?.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone)
-  const [date, setDate] = useState(eventSchedule?.date ?? today)
+  const [date, setDate] = useState(eventSchedule?.date ?? defaultDate ?? today)
   const [callTime, setCallTime] = useState(toTimeInputValue(eventSchedule?.callTime ?? '6:00 PM'))
   const [startTime, setStartTime] = useState(toTimeInputValue(eventSchedule?.gcTime ?? '6:30 PM'))
   const [venue, setVenue] = useState(initial?.venue ?? '')

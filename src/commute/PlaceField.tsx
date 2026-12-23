@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { ArrowLeft, LoaderCircle, MapPin, X } from 'lucide-react'
+import { LoaderCircle, MapPin, X } from 'lucide-react'
 import { searchPlaces } from './geoapify'
 import type { Place } from './types'
 
@@ -8,7 +8,6 @@ type Props = { label: string; value: Place | null; initialQuery?: string; onChan
 export function PlaceField({ label, value, initialQuery = '', onChange, onEdit, onPick, onFocus }: Props) {
   const id = useId()
   const [draft, setText] = useState(initialQuery)
-  const text = value?.name ?? draft
   const [open, setOpen] = useState(false)
   const [results, setResults] = useState<Place[]>([])
   const [busy, setBusy] = useState(false)
@@ -17,7 +16,9 @@ export function PlaceField({ label, value, initialQuery = '', onChange, onEdit, 
   const [mobile, setMobile] = useState(() => window.matchMedia('(max-width: 720px)').matches)
   const wrapper = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
+  const draftBeforeSearch = useRef(initialQuery)
   const mobileSearch = mobile && open
+  const text = mobileSearch ? draft : value?.name ?? draft
 
   useEffect(() => {
     const query = window.matchMedia('(max-width: 720px)')
@@ -76,15 +77,19 @@ export function PlaceField({ label, value, initialQuery = '', onChange, onEdit, 
     if (active >= 0) wrapper.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' })
   }, [active])
 
-  function closeSearch() {
+  function closeSearch(committed = false) {
     setOpen(false)
     setActive(-1)
     if (mobile) {
+      setResults([])
+      setError('')
+      setBusy(false)
+      if (!committed) setText(draftBeforeSearch.current)
       input.current?.blur()
       wrapper.current?.closest('form')?.focus({ preventScroll: true })
     }
   }
-  function choose(place: Place) { onChange(place); setText(''); setResults([]); setError(''); setBusy(false); closeSearch(); if (!mobile) input.current?.focus() }
+  function choose(place: Place) { onChange(place); setText(''); setResults([]); setError(''); setBusy(false); closeSearch(true); if (!mobile) input.current?.focus() }
   return <div className={`cb-place${mobileSearch ? ' cb-place-searching' : ''}`} ref={wrapper}
     role={mobileSearch ? 'dialog' : undefined} aria-modal={mobileSearch || undefined} aria-label={mobileSearch ? `${label === 'From' ? 'Starting point' : 'Destination'} search` : undefined}
     onKeyDown={(event) => {
@@ -96,25 +101,26 @@ export function PlaceField({ label, value, initialQuery = '', onChange, onEdit, 
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
     }}
     onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node)) setOpen(false) }}>
-    {mobileSearch && <div className="cb-search-toolbar"><button type="button" className="cb-icon" aria-label="Close place search" onClick={closeSearch}><ArrowLeft size={20} /></button><strong>{label === 'From' ? 'Where are you starting?' : 'Where are you heading?'}</strong></div>}
+    {mobileSearch && <div className="cb-search-toolbar"><strong>{label === 'From' ? 'Where are you starting?' : 'Where are you heading?'}</strong><button type="button" className="cb-search-cancel" onClick={() => closeSearch()}>Cancel</button></div>}
     <label htmlFor={id}>{label}</label>
     <div className="cb-input-wrap">
       <span className={`cb-endpoint ${label === 'From' ? 'cb-origin-dot' : 'cb-destination-dot'}`} aria-hidden="true" />
       <input ref={input} id={id} role="combobox" aria-autocomplete="list" aria-expanded={open} aria-controls={`${id}-results`} aria-activedescendant={active >= 0 ? `${id}-${active}` : undefined}
         autoComplete="off" enterKeyHint="search" spellCheck={false} value={text} placeholder={label === 'From' ? 'Address or starting place' : 'Where are you heading?'}
-        onFocus={() => { setOpen(true); setBusy(!value && text.trim().length >= 3); onFocus?.() }}
-        onChange={(e) => { const next = e.target.value; if (value) onChange(null); onEdit(); setText(next); setResults([]); setActive(-1); setError(''); setBusy(next.trim().length >= 3); setOpen(true) }}
+        onFocus={() => { if (mobile && !open) { draftBeforeSearch.current = draft; setText(value?.name ?? draft) } setOpen(true); setBusy(!value && text.trim().length >= 3); onFocus?.() }}
+        onChange={(e) => { const next = e.target.value; if (!mobile) { if (value) onChange(null); onEdit() } setText(next); setResults([]); setActive(-1); setError(''); setBusy(next.trim().length >= 3); setOpen(true) }}
         onKeyDown={(e) => {
           if (e.key === 'Escape') { closeSearch(); return }
           if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setOpen(true); setActive((index) => Math.max(0, Math.min(results.length - 1, index + (e.key === 'ArrowDown' ? 1 : -1)))) }
           if (e.key === 'Enter' && open && results[active]) { e.preventDefault(); choose(results[active]) }
-          else if (e.key === 'Enter' && !value) e.preventDefault()
+          else if (e.key === 'Enter' && (!value || mobileSearch)) e.preventDefault()
         }} />
-      {text && <button className="cb-clear" type="button" aria-label={`Clear ${label.toLowerCase()} place`} onClick={() => { onChange(null); onEdit(); setText(''); setResults([]); setBusy(false); setError(''); input.current?.focus() }}><X size={15} /></button>}
+      {text && <button className="cb-clear" type="button" aria-label={mobileSearch ? 'Clear search text' : `Clear ${label.toLowerCase()} place`} onClick={() => { if (!mobile) { onChange(null); onEdit() } setText(''); setResults([]); setBusy(false); setError(''); input.current?.focus() }}><X size={15} /></button>}
     </div>
     {value && <span className="cb-address" title={value.address}>{value.address}</span>}
     {open && <div className="cb-suggestions">
       <button className="cb-pick-option" type="button" onClick={() => { closeSearch(); onPick() }}><MapPin size={16} />Choose {label.toLowerCase()} pin on map</button>
+      {mobileSearch && value && !text.trim() && <button className="cb-clear-selection" type="button" onClick={() => { onChange(null); setText(''); setResults([]); setBusy(false); setError(''); closeSearch(true) }}>Clear selected {label === 'From' ? 'starting point' : 'destination'}</button>}
       <ul id={`${id}-results`} role="listbox" aria-label={`${label} suggestions`}>
         {results.map((place, index) => <li id={`${id}-${index}`} key={place.id} role="option" tabIndex={-1} aria-selected={active === index} className={active === index ? 'cb-suggestion-active' : ''} onPointerDown={(e) => { if (e.pointerType === 'mouse') e.preventDefault() }} onClick={() => choose(place)}>
           <MapPin size={16} aria-hidden="true" /><span><strong>{place.name}</strong><small>{place.address}</small></span>

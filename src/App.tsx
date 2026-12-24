@@ -520,6 +520,7 @@ function App() {
         <a className="brand-lockup" href="#home" aria-label="Galaan home" onClick={(event) => { event.preventDefault(); setSelectedGalaId(null); navigateSection('calendar') }}>
           <span className="brand-mark" aria-hidden="true"><span /><span /><span /></span><span>galaan</span>
         </a>
+        {section === 'commute' && !isMobileLayout && <AppNavigation section={section} onNavigate={navigateSection} />}
         {canShowCircleShell ? <><div className="topbar-context">
           <CircleSwitcher circles={circles} activeCircle={activeCircle} onSelect={switchCircle} onCreate={() => setIsCreateCircleOpen(true)} onJoin={() => setJoiningCircle(true)} />
           <button className="invite-trigger" type="button" aria-label={`Open circle members, ${activeCircle.members.length} total`} onClick={() => setIsCircleHubOpen(true)}><UsersRound size={14} /><span>Members · {activeCircle.members.length}</span></button>
@@ -543,9 +544,9 @@ function App() {
       <AnimatePresence>{savedNotice && <motion.div className="saved-toast" role="status" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 5 }} transition={{ duration: 0.18 }}><span className="toast-check">✓</span> Pirma saved. You’re on the list.</motion.div>}</AnimatePresence>
   </> : null
 
-  if (section === 'commute') return <div className="app-shell app-with-commute" style={{ '--circle-color': activeCircle.color } as React.CSSProperties}>
+  if (section === 'commute') return <div className={`app-shell app-with-commute${isMobileLayout ? '' : ' desktop-commute-shell'}`} style={{ '--circle-color': activeCircle.color } as React.CSSProperties}>
     {appHeader}
-    <AppNavigation section={section} onNavigate={navigateSection} />
+    {isMobileLayout && <AppNavigation section={section} onNavigate={navigateSection} />}
     <CommuteErrorBoundary onBack={() => navigateSection('calendar')}><Suspense fallback={<main className="commute-loading" role="status"><h1>Opening Commute…</h1><p>Getting the map and journey planner ready.</p></main>}>
       <CommuteBeta key={`${sessionUserId ?? 'guest'}-${destination?.galaId ?? 'explore'}`} embedded theme={theme} destination={destination} onHome={() => navigateSection('calendar')} onBackToGala={destinationGala ? () => { navigateSection('calendar'); setSelectedGalaId(destinationGala.id) } : undefined} />
     </Suspense></CommuteErrorBoundary>

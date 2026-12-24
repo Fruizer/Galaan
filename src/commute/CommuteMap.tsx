@@ -7,12 +7,13 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import type { Coordinate, Endpoint, Journey, Place } from './types'
 import { mapPathState } from './mapPresentation'
 import type { JourneyMapFocus } from './mobileJourney'
+import { canvasPadding, type MapInsets } from './mapViewport'
 
 maplibregl.setWorkerUrl(workerUrl)
-type Props = { from: Place | null; to: Place | null; journey: Journey | null; picking: Endpoint | null; dark: boolean; onPick: (endpoint: Endpoint, coordinate: Coordinate) => void; compact?: boolean; focus?: JourneyMapFocus | null; concealed?: boolean }
+type Props = { from: Place | null; to: Place | null; journey: Journey | null; picking: Endpoint | null; dark: boolean; onPick: (endpoint: Endpoint, coordinate: Coordinate) => void; compact?: boolean; focus?: JourneyMapFocus | null; concealed?: boolean; viewportInsets?: MapInsets; onFit?: () => void }
 const empty = { type: 'FeatureCollection' as const, features: [] }
 
-function fit(map: LibreMap, from: Place | null, to: Place | null, journey: Journey | null, focus?: JourneyMapFocus | null) {
+function fit(map: LibreMap, from: Place | null, to: Place | null, journey: Journey | null, focus?: JourneyMapFocus | null, viewportInsets?: MapInsets) {
   const bounds = new maplibregl.LngLatBounds()
   if (from && !focus) bounds.extend(from.coordinate)
   if (to && !focus) bounds.extend(to.coordinate)
@@ -28,17 +29,19 @@ function fit(map: LibreMap, from: Place | null, to: Place | null, journey: Journ
   const attribution = surface?.querySelector('.maplibregl-ctrl-attrib')?.getBoundingClientRect()
   const top = caption ? caption.bottom - surfaceTop + 24 : 28
   const bottom = attribution ? height - (attribution.top - surfaceTop) + 25 : 40
-  const padding = { top: Math.min(top, height * .45), right: Math.min(48, width * .13), bottom: Math.min(bottom, height * .35), left: Math.min(48, width * .13) }
+  const padding = viewportInsets
+    ? canvasPadding(width, height, { ...viewportInsets, top: Math.max(top, viewportInsets.top), bottom: Math.max(bottom, viewportInsets.bottom) })
+    : { top: Math.min(top, height * .45), right: Math.min(48, width * .13), bottom: Math.min(bottom, height * .35), left: Math.min(48, width * .13) }
   if (!bounds.isEmpty() && width > 0 && height > 0) map.fitBounds(bounds, { padding, maxZoom: 15.5, duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 350 })
 }
 
-export function CommuteMap({ from, to, journey, picking, dark, onPick, compact = false, focus = null, concealed = false }: Props) {
+export function CommuteMap({ from, to, journey, picking, dark, onPick, compact = false, focus = null, concealed = false, viewportInsets, onFit }: Props) {
   const pathState = mapPathState(journey)
   const container = useRef<HTMLDivElement>(null)
   const map = useRef<LibreMap | null>(null)
   const markers = useRef<Marker[]>([])
-  const latest = useRef({ from, to, journey, picking, onPick, dark, focus })
-  useEffect(() => { latest.current = { from, to, journey, picking, onPick, dark, focus } }, [from, to, journey, picking, onPick, dark, focus])
+  const latest = useRef({ from, to, journey, picking, onPick, dark, focus, viewportInsets })
+  useEffect(() => { latest.current = { from, to, journey, picking, onPick, dark, focus, viewportInsets } }, [from, to, journey, picking, onPick, dark, focus, viewportInsets])
   const [ready, setReady] = useState(false)
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -67,14 +70,14 @@ export function CommuteMap({ from, to, journey, picking, dark, onPick, compact =
       const current = latest.current
       ;(instance.getSource('journey') as GeoJSONSource).setData(current.journey?.geometry ?? empty)
       ;(instance.getSource('journey-focus') as GeoJSONSource).setData(current.focus?.geometry ?? empty)
-      fit(instance, current.from, current.to, current.journey, current.focus)
+      fit(instance, current.from, current.to, current.journey, current.focus, current.viewportInsets)
       const attribution = instance.getContainer().querySelector('.maplibregl-ctrl-attrib')
       if (attribution) resize.observe(attribution)
     })
     instance.on('click', (event) => { const { picking: target, onPick: callback } = latest.current; if (target) callback(target, [event.lngLat.lng, event.lngLat.lat]) })
     const resize = new ResizeObserver(() => {
       instance.resize()
-      if (instance.getSource('journey')) { const current = latest.current; fit(instance, current.from, current.to, current.journey, current.focus) }
+      if (instance.getSource('journey')) { const current = latest.current; fit(instance, current.from, current.to, current.journey, current.focus, current.viewportInsets) }
     })
     resize.observe(container.current)
     return () => { clearTimeout(timeout); resize.disconnect(); markers.current.forEach((marker) => marker.remove()); markers.current = []; instance.remove(); map.current = null }
@@ -97,14 +100,14 @@ export function CommuteMap({ from, to, journey, picking, dark, onPick, compact =
     }
     ;(instance.getSource('journey') as GeoJSONSource)?.setData(journey?.geometry ?? empty)
     instance.setPaintProperty('journey-line', 'line-color', journey?.kind === 'walk' ? '#a34432' : '#3e6749')
-    fit(instance, from, to, journey)
+    fit(instance, from, to, journey, undefined, latest.current.viewportInsets)
   }, [from, to, journey, ready])
 
   useEffect(() => {
     if (!compact || !map.current || !ready) return
     ;(map.current.getSource('journey-focus') as GeoJSONSource)?.setData(focus?.geometry ?? empty)
-    fit(map.current, from, to, journey, focus)
-  }, [compact, focus, from, to, journey, ready])
+    fit(map.current, from, to, journey, focus, viewportInsets)
+  }, [compact, focus, from, to, journey, ready, viewportInsets])
 
   useEffect(() => { if (map.current) map.current.getCanvas().style.cursor = picking ? 'crosshair' : '' }, [picking, ready])
 
@@ -113,6 +116,6 @@ export function CommuteMap({ from, to, journey, picking, dark, onPick, compact =
     {!ready && !failed && <div className="cb-map-loading" role="status">Loading the street map…</div>}
     {failed && <div className="cb-map-failure" role="alert"><MapPinned size={26} /><strong>The map couldn’t load.</strong><p>Check your internet connection. Route details and address search are still available.</p><button type="button" className="cb-secondary" onClick={() => { setFailed(false); setReady(false); setAttempt((n) => n + 1) }}>Retry map</button></div>}
     {(picking || journey) && <div className={`cb-map-caption${picking ? ' cb-caption-picking' : ''}`}>{!journey?.geometry?.features.length && <MapPinned size={18} />}<div>{(!compact || picking || !journey?.geometry?.features.length) && <strong>{picking ? `Choose your ${picking === 'from' ? 'starting point' : 'destination'}` : compact ? 'Directions only · path not mapped' : journey?.title}</strong>}{!compact && <small>{picking ? 'Tap the map to place a pin. You can drag it to adjust.' : journey?.geometryLabel}</small>}{!picking && Boolean(journey?.geometry?.features.length) && <div className="cb-map-legend">{pathState.partial && <span>Partial route</span>}{pathState.rides && <span><i className="cb-line-key" />Ride</span>}{pathState.approximate && <span><i className="cb-line-key cb-estimated-key" />Approximate ride</span>}{pathState.walking && <span><i className="cb-line-key cb-walking-key" />Walking</span>}</div>}</div></div>}
-    <button className="cb-fit" type="button" aria-label="Fit journey on map" disabled={!ready || (!from && !to)} onClick={() => { if (map.current) fit(map.current, from, to, journey, focus) }}><Maximize2 size={18} /></button>
+    <button className="cb-fit" type="button" aria-label="Fit journey on map" disabled={!ready || (!from && !to)} onClick={() => { onFit?.(); if (map.current) fit(map.current, from, to, journey, onFit ? null : focus, viewportInsets) }}><Maximize2 size={18} /></button>
   </section>
 }

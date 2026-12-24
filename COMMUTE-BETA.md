@@ -7,7 +7,7 @@ Commute is integrated into the **local Galaan app** as a separate Calendar / Com
 ## Use inside Galaan
 
 - Run the normal `npm run dev` server, or use the existing local server. Open **http://127.0.0.1:5174/#commute** when using the beta server on this computer.
-- The main app navigation has **Calendar** and **Commute · Beta** links. Inside mobile Commute, a compact header and back button replace the calendar/circle controls. Desktop keeps the existing header and side panel. Commute loads its map code only when opened.
+- The main app navigation has **Calendar** and **Commute · Beta** links. Inside mobile Commute, a compact header and back button replace the calendar/circle controls. Desktop uses a full map canvas with floating trip search, a bottom route-comparison dock and a right-hand directions inspector. Commute loads its map code only when opened.
 - A gala's venue section now has **How to get there**. This opens the planner with the venue/address entered in the destination search field. Choose the matching place and confirm its entrance before requesting a route. No first search result or train-reference coordinate is silently chosen.
 - **Back to this gala** returns to that gala. The existing calendar month/filter state stays in the App while exploring Commute.
 - Commute follows the app's profile appearance preference. The standalone beta retains its independent theme toggle. Commute CSS is scoped to its own container so navigating back cannot restyle the calendar or sign-in screen.
@@ -138,6 +138,12 @@ The mobile design pass uses Apple HIG principles while retaining Galaan's theme:
 - Five additional regression cases cover ride counts, missing geometry, walk-to-step matching, rail-line isolation, approximate geometry and unmapped walking turns. Real-phone keyboard, safe-area and touch verification is still required.
 
 Additional destination references: [LRMC train route](https://lrmc.ph/our-business-featured/train-route/), [DOTr MRT-3](https://www.dotrmrt3.gov.ph/about-us), [LRTA interchange description](https://www.lrta.gov.ph/wp-content/uploads/2025/07/2025.IM_.CDQ_.001-iss.0Rev.0-Section-2-LRTA-Profile-Mandate-Power-and-Functions.pdf), [BGC connection / variants guide](https://ph.commutetour.com/ph/local/metro-manila/how-to-commute-to-bgc/), [published BGC East Express directional map](https://appassets.mvtdev.com/map/41/l/1022/10045076.pdf), [Morayta–Divisoria report](https://www.reddit.com/r/HowToGetTherePH/comments/1iscx3k/). No times, quoted fare amounts or imagery were copied from commercial route apps.
+
+## Desktop commute canvas
+
+Above the existing 720px mobile breakpoint, the planner floats over the live MapLibre map. Search, swapping places, location/pin entry, destination shortcuts and Geoapify walking requests use the existing controller. A bottom dock compares real route options; **Hide options** exposes more map, and **View directions** replaces the dock with a scrollable inspector. Each instruction can show its mapped segment or an explicitly labelled reference area. **Fit journey on map** clears the step highlight and frames the whole selected route.
+
+Map fitting measures the search, dock and inspector so route bounds avoid them, with minimum visible-map space for smaller windows. Approximate rides retain long green dashes; estimated walks retain terracotta dashes. Missing geometry, unverified fares and passenger restrictions remain explicit. About, destination shortcuts and device-only feedback use separate keyboard-accessible dialogs. No new route data, API keys, schema changes or deployment steps are required. Mobile components, search behavior and styles are unchanged.
 
 ## Walking connections and FEU verification — 9 December 2026
 

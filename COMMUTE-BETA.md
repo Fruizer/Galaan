@@ -141,6 +141,8 @@ Additional destination references: [LRMC train route](https://lrmc.ph/our-busine
 
 ## Desktop commute canvas
 
+The desktop trip form collapses to an **Edit trip** bar after searching. Route cards use shorter summaries, while the directions inspector presents a compact timeline with walking distances beside each turn. Detailed access notes and coverage information remain available through labelled disclosures; passenger eligibility restrictions and partial-route warnings stay visible. Walking turns without their own geometry do not repeat an unmapped warning on every row or receive invented map highlights.
+
 Above the existing 720px mobile breakpoint, the planner floats over the live MapLibre map. Search, swapping places, location/pin entry, destination shortcuts and Geoapify walking requests use the existing controller. A bottom dock compares real route options; **Hide options** exposes more map, and **View directions** replaces the dock with a scrollable inspector. Each instruction can show its mapped segment or an explicitly labelled reference area. **Fit journey on map** clears the step highlight and frames the whole selected route.
 
 Map fitting measures the search, dock and inspector so route bounds avoid them, with minimum visible-map space for smaller windows. Approximate rides retain long green dashes; estimated walks retain terracotta dashes. Missing geometry, unverified fares and passenger restrictions remain explicit. About, destination shortcuts and device-only feedback use separate keyboard-accessible dialogs. No new route data, API keys, schema changes or deployment steps are required. Mobile components, search behavior and styles are unchanged.

@@ -106,7 +106,7 @@ export function PlaceField({ label, value, initialQuery = '', onChange, onEdit, 
     <div className="cb-input-wrap">
       <span className={`cb-endpoint ${label === 'From' ? 'cb-origin-dot' : 'cb-destination-dot'}`} aria-hidden="true" />
       <input ref={input} id={id} role="combobox" aria-autocomplete="list" aria-expanded={open} aria-controls={`${id}-results`} aria-activedescendant={active >= 0 ? `${id}-${active}` : undefined}
-        autoComplete="off" enterKeyHint="search" spellCheck={false} value={text} placeholder={label === 'From' ? 'Address or starting place' : 'Where are you heading?'}
+        autoComplete="off" enterKeyHint="search" spellCheck={false} value={text} placeholder={label === 'From' ? (mobile ? 'Starting place' : 'Address or starting place') : (mobile ? 'Destination' : 'Where are you heading?')}
         onFocus={() => { if (mobile && !open) { draftBeforeSearch.current = draft; setText(value?.name ?? draft) } setOpen(true); setBusy(!value && text.trim().length >= 3); onFocus?.() }}
         onChange={(e) => { const next = e.target.value; if (!mobile) { if (value) onChange(null); onEdit() } setText(next); setResults([]); setActive(-1); setError(''); setBusy(next.trim().length >= 3); setOpen(true) }}
         onKeyDown={(e) => {

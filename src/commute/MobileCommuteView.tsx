@@ -35,6 +35,7 @@ export function MobileCommuteView(props: Props) {
   const [auxiliary, setAuxiliary] = useState<'about' | 'feedback' | null>(null)
   const [focused, setFocused] = useState<{ journey: string; step: number } | null>(null)
   const [expandedFor, setExpandedFor] = useState<'places' | 'options' | null>(null)
+  const [placeMapExpanded, setPlaceMapExpanded] = useState(false)
   const panelId = useId()
   const heading = useRef<HTMLHeadingElement>(null)
   const focus = phase === 'map' && chosen && focused?.journey === chosen.id ? journeyStepFocus(chosen, focused.step, from, to) : null
@@ -68,12 +69,11 @@ export function MobileCommuteView(props: Props) {
 
   return <div className="cb-app cb-mobile-flow" data-commute-theme={dark ? 'dark' : 'light'}>
     <header className="cm-header"><button type="button" className="cm-header-back" onClick={back} aria-label={auxiliary ? 'Close information' : phase === 'places' && !picking ? 'Back to calendar' : 'Go back'}>{auxiliary ? <X size={19} /> : <ArrowLeft size={20} />}<span>{auxiliary ? 'Close' : phase === 'places' && !picking ? 'Calendar' : 'Back'}</span></button><div><strong>Commute</strong><span>{subtitle}</span></div>{!auxiliary && <button type="button" className="cm-icon cm-help" onClick={() => setAuxiliary('about')} aria-label="About Commute"><CircleHelp size={19} /></button>}<img className={`cm-brand${auxiliary ? ' cm-brand-alone' : ''}`} src="/galaan-icon.svg" width="27" height="27" alt="Galaan" /></header>
-    <main className={`cm-workspace cm-${phase}${picking ? ' cm-picking' : ''}${auxiliary ? ' cm-aux-open' : ''}${expanded ? ' cm-expanded' : ''}`} aria-label="Commute planner">
+    <main className={`cm-workspace cm-${phase}${picking ? ' cm-picking' : ''}${auxiliary ? ' cm-aux-open' : ''}${expanded ? ' cm-expanded' : ''}${placeMapExpanded ? ' cm-place-map-expanded' : ''}`} aria-label="Commute planner">
       <CommuteMap from={from} to={to} journey={phase === 'places' ? null : chosen} picking={picking} onPick={props.onPick} dark={dark} compact focus={focus} concealed={phase === 'details' || Boolean(auxiliary)} />
       <section className="cm-sheet cm-places-sheet" hidden={phase !== 'places'} aria-label="Choose places" inert={Boolean(auxiliary)}>
-        {!picking && resizeControl('places')}
         {picking ? <div className="cm-pin-prompt"><strong>Tap the map for your {picking === 'from' ? 'starting point' : 'destination'}.</strong><p>You can drag the pin to adjust it.</p>{props.error && <p className="cb-error" role="alert">{props.error}</p>}<button type="button" className="cb-secondary" onClick={props.onCancelPin}>Back to places</button></div> : <>
-          <div className="cm-sheet-scroll" id={`${panelId}-places`}><h1 ref={phase === 'places' && !auxiliary ? heading : undefined} tabIndex={-1}>Where’s the gala?</h1>{props.planner}{props.destinations}</div>
+          <div className="cm-sheet-scroll" id={`${panelId}-places`}><div className="cm-planner-heading"><h1 ref={phase === 'places' && !auxiliary ? heading : undefined} tabIndex={-1}>Plan a commute</h1><button type="button" className="cm-map-toggle" aria-expanded={placeMapExpanded} aria-label={placeMapExpanded ? 'Show smaller map preview' : 'Show larger map preview'} onClick={() => setPlaceMapExpanded(!placeMapExpanded)}><Map size={16} /><span>{placeMapExpanded ? 'Less map' : 'More map'}</span></button></div>{props.planner}{props.destinations}</div>
           <footer className="cm-footer"><button type="submit" form="journey-form" className="cb-primary" disabled={props.busy || !from || !to}>{props.busy ? 'Finding routes…' : 'Find routes'}<ArrowRight size={18} /></button><p className="cm-privacy">Your starting point stays private.</p></footer>
         </>}
       </section>
